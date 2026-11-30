@@ -14,6 +14,7 @@
  * @property {string} color   Colour key, maps to CSS var --model-<color>
  * @property {Tier} tier      Resolution class; sets the line style (see TIER_STYLE in charts.js)
  * @property {boolean} [defaultHidden] Starts unticked on the comparison charts
+ * @property {boolean} [superseded] Left out of the quick-filter chips (except All); a newer model replaces it
  */
 
 /**
@@ -44,6 +45,7 @@ export const MODELS = [
   {
     id: 'gfs_hrrr', label: 'HRRR', agency: 'NOAA', range: '2d', res: '3km', color: 'hrrr', tier: 'high',
     defaultHidden: true, // RRFS 3km is its replacement; HRRR stays available for comparison
+    superseded: true,
     about: "NOAA's rapid-refresh high-resolution model, updated hourly. Covers the US and southern Canada. Being replaced by RRFS.",
   },
   {
@@ -64,6 +66,37 @@ export const MODELS = [
 
 /** Labels for the sidebar groups. */
 export const TIER_LABELS = { high: 'High-res', regional: 'Regional', global: 'Global' };
+
+/**
+ * @typedef {Object} ModelFilter
+ * @property {string} key
+ * @property {string} label
+ * @property {string} title  Hover text
+ * @property {(m: ModelDef) => boolean} match
+ */
+
+/**
+ * Quick-filter chips above the comparison sidebar's model list: one click ticks exactly these models.
+ * Superseded models (HRRR) are only included by All.
+ * @type {ModelFilter[][]} Rows of chips: agencies, then tiers
+ */
+export const MODEL_FILTERS = [
+  [
+    { key: 'all', label: 'All', title: 'Show every model', match: () => true },
+    ...['ECCC', 'NOAA', 'ECMWF'].map((agency) => ({
+      key: agency.toLowerCase(),
+      label: agency,
+      title: `Show only ${agency} models`,
+      match: (/** @type {ModelDef} */ m) => m.agency === agency && !m.superseded,
+    })),
+  ],
+  /** @type {Tier[]} */ (['high', 'regional', 'global']).map((tier) => ({
+    key: tier,
+    label: TIER_LABELS[tier],
+    title: `Show only ${TIER_LABELS[tier].toLowerCase()} models`,
+    match: (/** @type {ModelDef} */ m) => m.tier === tier && !m.superseded,
+  })),
+];
 
 /** Optional data some models provide; shown as icon badges and as their own charts. */
 export const FEATURES = [

@@ -594,6 +594,45 @@ a.btn {
   margin-top: 14px;
 }
 
+/* Quick-filter chips above the model list (All / agencies, then tiers). */
+.model-filters {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 10px;
+}
+
+.model-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.model-filter {
+  padding: 2px 9px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  cursor: pointer;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.model-filter:hover:not(:disabled) {
+  background: var(--accent-wash);
+}
+
+.model-filter[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-wash);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.model-filter:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
 .model-group + .model-group {
   margin-top: 8px;
 }

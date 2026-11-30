@@ -1,7 +1,7 @@
 // @ts-check
 // App entry point: wires the map, location sources, presets, settings, and charts.
 
-import { MODELS, RANGES, TIER_LABELS, FEATURES } from './config.js';
+import { MODELS, MODEL_FILTERS, RANGES, TIER_LABELS, FEATURES } from './config.js';
 import { fetchForecast } from './api.js';
 import { fmtCoords } from './format.js';
 import { settings, saveSettings } from './settings.js';
@@ -200,7 +200,7 @@ function renderControls() {
 
   // Model list, grouped by tier (High-res / Regional / Global). Models without data at this
   // point stay listed (greyed) so the list is always the same and easy to learn.
-  el.modelList.replaceChildren();
+  el.modelList.replaceChildren(modelFilters(fc));
   el.sidebarKeys.replaceChildren();
   const hidden = new Set(settings.hiddenModels);
   for (const tier of /** @type {const} */ (['high', 'regional', 'global'])) {
@@ -285,6 +285,43 @@ function renderControls() {
     }
     el.modelList.append(group);
   }
+}
+
+/**
+ * Quick-filter chips (All / agency / tier). A chip ticks exactly its models and unticks the rest.
+ * It shows as pressed only while the ticked models (among those with data here) match it, so a
+ * manual tick turns the selection back into "custom" with no chip pressed.
+ * @param {Forecast} fc
+ */
+function modelFilters(fc) {
+  const wrap = document.createElement('div');
+  wrap.className = 'model-filters';
+  wrap.setAttribute('role', 'group');
+  wrap.setAttribute('aria-label', 'Quick model filters');
+  const hidden = new Set(settings.hiddenModels);
+  const available = MODELS.filter((m) => fc.models[m.id]);
+  for (const row of MODEL_FILTERS) {
+    const line = document.createElement('div');
+    line.className = 'model-filter-row';
+    for (const f of row) {
+      const here = available.filter(f.match);
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'model-filter';
+      b.textContent = f.label;
+      b.title = here.length ? f.title : `${f.title} (none have data here)`;
+      b.disabled = !here.length;
+      b.setAttribute('aria-pressed', String(!!here.length && available.every((m) => f.match(m) === !hidden.has(m.id))));
+      b.addEventListener('click', () => {
+        saveSettings({ hiddenModels: MODELS.filter((m) => !f.match(m)).map((m) => m.id) });
+        renderControls();
+        renderForecastBody();
+      });
+      line.append(b);
+    }
+    wrap.append(line);
+  }
+  return wrap;
 }
 
 // ---------------------------------------------------------------------------
