@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Weather maps · Point Forecast</title>
+  <meta name="description" content="Radar and HRDPS forecast maps for Canada from Environment and Climate Change Canada's GeoMet service.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='%23257de0'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="maps-body">
+  <header class="topbar">
+    <a class="brand brand-link" href="./">Point Forecast</a>
+    <a id="compare-link" class="btn" href="./">← Compare models</a>
+
+    <div class="search">
+      <label for="search" class="visually-hidden">Search for a place</label>
+      <input id="search" type="search" placeholder="Search place…" autocomplete="off"
+             role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list">
+      <ul id="search-results" class="search-results" role="listbox" hidden></ul>
+    </div>
+  </header>
+
+  <main class="maps-page">
+    <div id="wxmap" class="wxmap" aria-label="Weather map. Click a spot to compare model forecasts there."></div>
+
+    <aside id="map-panel" class="map-panel" aria-label="Map layers">
+      <button id="map-panel-toggle" type="button" class="map-panel-toggle btn" aria-expanded="false" aria-controls="map-panel-body">
+        Layers <span aria-hidden="true">▾</span>
+      </button>
+      <div id="map-panel-body" class="map-panel-body">
+        <h3 class="sidebar-title">Layer</h3>
+        <div id="fill-list" class="layer-list" role="radiogroup" aria-label="Map layer"></div>
+        <h3 class="sidebar-title">Overlay</h3>
+        <div id="overlay-list" class="layer-list"></div>
+        <label class="opacity-row small-text">
+          Opacity
+          <input id="opacity" type="range" min="0.2" max="1" step="0.05">
+        </label>
+        <div id="layer-note" class="status" role="status" hidden></div>
+        <p class="muted small-text map-credit">
+          Data Source: <a href="https://eccc-msc.github.io/open-data/licence/readme_en/">Environment and Climate Change Canada</a>
+          (MSC GeoMet). Raw model output and unedited radar, not an official forecast.
+        </p>
+      </div>
+    </aside>
+
+    <div id="map-legend" class="map-legend-bar" hidden></div>
+
+    <div id="timebar" class="timebar" role="group" aria-label="Map time">
+      <button id="step-back" type="button" class="btn small" title="Previous time" aria-label="Previous time">‹</button>
+      <button id="play" type="button" class="btn small play-btn" aria-label="Play">▶</button>
+      <button id="step-fwd" type="button" class="btn small" title="Next time" aria-label="Next time">›</button>
+      <button id="now" type="button" class="btn small" title="Jump to the latest radar image">Now</button>
+      <div id="time-track" class="time-track">
+        <div id="time-zones" class="time-zones" aria-hidden="true"></div>
+        <input id="time-slider" class="time-slider" type="range" min="0" max="0" value="0" aria-label="Map time">
+        <div id="time-ticks" class="time-ticks" aria-hidden="true"></div>
+        <div id="now-line" class="now-line" aria-hidden="true" hidden></div>
+      </div>
+      <div class="time-label">
+        <strong id="time-main">Loading…</strong>
+        <span id="time-sub" class="muted"></span>
+      </div>
+    </div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"
+          integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
+  <script type="module" src="js/maps.js"></script>
+</body>
+</html>

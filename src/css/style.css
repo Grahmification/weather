@@ -17,6 +17,8 @@
   --accent-wash: rgba(37, 125, 224, 0.12);
   --error: #b42318;
   --error-wash: rgba(220, 60, 61, 0.1);
+  --now: #d62728;
+  --radar-zone: rgba(37, 125, 224, 0.35);
 
   /* Model colours: agency family (ECCC cool, NOAA warm, ECMWF purple). Validated
      all-pairs within each tier (line style separates tiers), light and dark. */
@@ -77,6 +79,8 @@
     --accent-wash: rgba(51, 140, 237, 0.18);
     --error: #f97066;
     --error-wash: rgba(235, 98, 99, 0.15);
+    --now: #e8504d;
+    --radar-zone: rgba(106, 171, 241, 0.4);
 
     --model-hrdps: #4d8ff0;
     --model-rdps: #12a9b9;
@@ -1018,5 +1022,388 @@ a.model-link:hover .model-name {
   }
   .chart-box.chart-sub {
     height: 130px;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Weather map page (maps.html)
+   --------------------------------------------------------------------------- */
+.maps-body {
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.maps-page {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.wxmap {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.map-panel {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 1000;
+}
+
+.map-panel-toggle {
+  display: none;
+  margin-left: auto;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+}
+
+.map-panel-body,
+.timebar {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.2);
+}
+
+.map-panel-body {
+  width: 270px;
+  max-height: calc(100dvh - 210px);
+  overflow-y: auto;
+  padding: 10px 12px;
+}
+
+.layer-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.layer-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.layer-row:hover {
+  background: var(--surface-2);
+}
+
+.layer-row input {
+  margin: 3px 0 0;
+  accent-color: var(--accent);
+}
+
+.layer-row small {
+  display: block;
+  font-size: 12px;
+}
+
+.layer-row.no-data .layer-name,
+.layer-row.no-data small {
+  opacity: 0.5;
+}
+
+.opacity-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0 8px;
+  color: var(--text-secondary);
+}
+
+.opacity-row input {
+  flex: 1;
+  accent-color: var(--accent);
+}
+
+.map-panel-body .status {
+  margin: 8px 0;
+  font-size: 13px;
+}
+
+.map-credit {
+  margin: 8px 0 0;
+  font-size: 11px;
+}
+
+/* Legend colour bar, floating just above the timebar. */
+.map-legend-bar {
+  position: absolute;
+  left: 10px;
+  bottom: calc(24px + var(--timebar-h, 60px) + 8px);
+  z-index: 1000;
+  width: min(380px, calc(100% - 20px));
+  padding: 6px 12px 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.2);
+  pointer-events: none;
+}
+
+.map-legend-bar[hidden] {
+  display: none;
+}
+
+.legend-title {
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.legend-bar {
+  display: flex;
+  height: 12px;
+  border-radius: 2px;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+
+.legend-bar span {
+  flex: 1;
+}
+
+.legend-labels {
+  position: relative;
+  height: 16px;
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.legend-labels span {
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+/* Keep the end labels inside the box. */
+.legend-labels span:first-child {
+  transform: none;
+}
+
+.legend-labels span.end {
+  transform: translateX(-100%);
+}
+
+.timebar {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 24px; /* leave the Leaflet attribution visible */
+  z-index: 1000;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  padding: 6px 10px;
+}
+
+.timebar .btn.small {
+  min-width: 34px;
+  justify-content: center;
+}
+
+.time-track {
+  position: relative;
+  flex: 1;
+  min-width: 200px;
+  padding-top: 15px; /* zone captions and the Now label */
+}
+
+.time-zones {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 15px;
+  font-size: 11px;
+  line-height: 14px;
+  color: var(--text-secondary);
+}
+
+.zone-label {
+  position: absolute;
+  top: 0;
+}
+
+.zone-label.end {
+  right: 8px;
+}
+
+.now-label {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  padding: 0 4px;
+  border-radius: 3px;
+  background: var(--now);
+  color: #fff;
+  font-weight: 600;
+  z-index: 2;
+}
+
+/* Custom slider so the thumb width (16 px, THUMB in maps.js) is known and ticks line up. */
+.time-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 20px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  --zone: calc(8px + (100% - 16px) * var(--pf, 0));
+}
+
+.time-slider::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(to right, var(--radar-zone) 0 var(--zone), var(--grid) var(--zone));
+}
+
+.time-slider::-moz-range-track {
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(to right, var(--radar-zone) 0 var(--zone), var(--grid) var(--zone));
+}
+
+.time-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  margin-top: -5px;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent), 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+.time-slider::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent), 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+.time-slider:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.time-ticks {
+  position: relative;
+  height: 22px;
+}
+
+.tick {
+  position: absolute;
+  top: 0;
+  width: 1px;
+  height: 4px;
+  background: var(--text-secondary);
+  opacity: 0.6;
+}
+
+.tick.major {
+  height: 6px;
+  opacity: 1;
+}
+
+.tick.day {
+  height: 8px;
+  width: 2px;
+  margin-left: -0.5px;
+  opacity: 1;
+  background: var(--text-primary);
+}
+
+.tick-label {
+  position: absolute;
+  top: 7px;
+  transform: translateX(-50%);
+  font-size: 11px;
+  line-height: 14px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.tick-label.day {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.now-line {
+  position: absolute;
+  top: 14px; /* from the Now label down to the tick row, clear of the hour labels */
+  height: 28px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--now);
+  pointer-events: none;
+}
+
+.time-label {
+  display: flex;
+  flex-direction: column;
+  min-width: 230px;
+  font-size: 13px;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+
+.compare-popup {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-start;
+}
+
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background: var(--surface);
+  color: var(--text-primary);
+}
+
+@media (max-width: 600px) {
+  .maps-body .brand {
+    width: auto;
+  }
+  .map-panel-toggle {
+    display: inline-flex;
+  }
+  .map-panel {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+  }
+  .map-panel-body {
+    display: none;
+    width: min(290px, calc(100vw - 20px));
+    max-height: calc(100dvh - 260px);
+  }
+  .map-panel.open .map-panel-body {
+    display: block;
+  }
+  .time-track {
+    order: 5;
+    flex-basis: 100%;
+  }
+  .time-label {
+    min-width: 0;
+    flex: 1;
   }
 }

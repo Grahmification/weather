@@ -19,6 +19,9 @@ const KEY = 'wx.settings';
  * @property {string[]} defaultsApplied Models whose `defaultHidden` has been applied once
  * @property {string} detailRange   Detail page: '2' | '5' | '10' | 'all'
  * @property {Location | null} lastLocation
+ * @property {string} mapLayer      Map page fill layer key, or 'none'
+ * @property {boolean} mapWind      Map page wind arrows
+ * @property {number} mapOpacity    Map page overlay opacity (0.2–1)
  */
 
 /** @type {Settings} */
@@ -30,6 +33,9 @@ const DEFAULTS = {
   defaultsApplied: [],
   detailRange: 'all',
   lastLocation: null,
+  mapLayer: 'radar-rain',
+  mapWind: false,
+  mapOpacity: 0.8,
 };
 
 /** @returns {Settings} */
@@ -49,6 +55,9 @@ function load() {
       if (!s.hiddenModels.includes(m.id)) s.hiddenModels = [...s.hiddenModels, m.id];
       s.defaultsApplied = [...s.defaultsApplied, m.id];
     }
+    if (typeof s.mapLayer !== 'string') s.mapLayer = DEFAULTS.mapLayer;
+    s.mapWind = !!s.mapWind;
+    if (!(s.mapOpacity >= 0.2 && s.mapOpacity <= 1)) s.mapOpacity = DEFAULTS.mapOpacity;
     if (s.detailRange !== 'all' && !RANGES.map(String).includes(s.detailRange)) s.detailRange = 'all';
     return s;
   } catch {

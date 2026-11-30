@@ -48,6 +48,7 @@ const el = {
   exportPresets: $('export-presets'),
   importPresets: $('import-presets'),
   importFile: /** @type {HTMLInputElement} */ ($('import-file')),
+  mapsLink: /** @type {HTMLAnchorElement} */ ($('maps-link')),
 };
 
 /** @type {Location | null} */
@@ -67,6 +68,7 @@ function selectLocation(loc, opts = {}) {
   current = { lat: loc.lat, lon: loc.lon, name: loc.name || '' };
   setMarker(current.lat, current.lon, opts.pan !== false);
   writeUrl(current, !!current.name);
+  el.mapsLink.search = location.search; // open the map page at this location
   saveSettings({ lastLocation: current });
   el.prompt.hidden = true;
   el.content.hidden = false;

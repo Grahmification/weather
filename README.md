@@ -19,7 +19,7 @@ Then open http://localhost:8000. VS Code's Live Server extension also works: ope
 ## Features
 
 - Multi-model charts: temperature, precipitation (accumulated or bars), wind with gust dots, cloud cover, sea-level pressure
-- Freezing level ❄ and cloud base ☁ charts, from the models that provide them
+- Freezing level ❄ chart, and a cloud base ☁ pane under cloud cover, from the models that provide them
 - Pinned sidebar (bottom drawer on phones) with the range selector and model list: forecast length/resolution badges, ❄/☁ icons, hover descriptions, hover-to-highlight. Models without data at the point are greyed out.
 - **Single-model detail page** (`model.html`): click a model in the sidebar (the checkbox still toggles it). SpotWX-style stacked panes sharing one time axis, in this order:
   1. Temperature & humidity: temp, dew point, feels like, plus wet bulb and 925/850 hPa temps (hidden by default; legends show each level's typical height); RH pane below.
@@ -29,6 +29,7 @@ Then open http://localhost:8000. VS Code's Live Server extension also works: ope
   5. Instability (CAPE, lifted index) and solar radiation.
 
   Clickable legends toggle series.
+- **Weather map page** (`maps.html`, the "Maps" button): Environment and Climate Change Canada GeoMet layers on one timeline, with radar for the last 3 h, then HRDPS forecast hours to +48 h. Layers: radar rain or snow, HRDPS precipitation rate, cloud cover and temperature, plus optional wind arrows. Play/step controls, opacity, legends. Click the map, then "Compare models here" to go back to the comparison for that spot.
 - 2 / 5 / 10-day range, metric/imperial units, times in the location's local time zone
 - Place search, browser geolocation, shareable `?lat=&lon=&name=` URLs
 - Saved location presets (stored in your browser) with a default location and JSON export/import
@@ -40,12 +41,15 @@ Then open http://localhost:8000. VS Code's Live Server extension also works: ope
 |---|---|
 | `src/index.html` | Comparison page shell and CDN scripts |
 | `src/model.html` | Single-model detail page |
+| `src/maps.html` | Weather map page (GeoMet radar and HRDPS layers) |
 | `src/css/style.css` | Layout, theme tokens, responsive rules |
 | `src/js/config.js` | Model list, variables, defaults |
 | `src/js/api.js` | Open-Meteo forecast and geocoding requests and parsing |
 | `src/js/chartkit.js` | Shared chart pieces: time axis, day labels, crosshair |
 | `src/js/charts.js` | Comparison charts |
 | `src/js/detail.js` | Detail page |
+| `src/js/geomet.js` | GeoMet WMS layers, time dimensions, flicker-free frames |
+| `src/js/maps.js` | Map page |
 | `src/js/map.js` | Leaflet map |
 | `src/js/location.js` | URL params, geolocation, search box |
 | `src/js/presets.js` | Saved locations, export/import |
@@ -58,4 +62,5 @@ Then open http://localhost:8000. VS Code's Live Server extension also works: ope
 
 - Weather data: [Open-Meteo](https://open-meteo.com/) (CC BY 4.0). The free API is for **non-commercial use** only.
 - Model data from Environment and Climate Change Canada, NOAA and ECMWF.
+- Map overlays: Data Source: [Environment and Climate Change Canada](https://eccc-msc.github.io/open-data/licence/readme_en/) (MSC GeoMet).
 - Map tiles © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors.

@@ -20,7 +20,7 @@ A SpotWX-style site: click a point (or search, or pick a preset) and compare for
 | Location input | Map click, place search, browser geolocation, lat/lon in the URL, saved presets |
 | Presets | localStorage + export/import as a JSON file |
 | Testing | Serve locally, drive in Chrome via DevTools: click points, check charts, check console for errors, emulate mobile and dark mode |
-| GeoMet overlays | Phase 2: radar + HRDPS forecast fields |
+| GeoMet overlays | Phase 2 ✅: separate map page (radar + HRDPS fields) |
 | Ensembles | Phase 3 |
 
 ## Models (v1)
@@ -148,17 +148,25 @@ Original checklist:
 9. Loading/error states, dark mode polish, mobile check.
 10. Verify in Chrome: Vancouver (all models), Toronto, Whitehorse/Iqaluit (HRRR/RRFS CONUS hidden), imperial units, 2/5/10-day ranges, preset export → import round trip, mobile emulation, dark mode, no console errors.
 
-### Phase 2: GeoMet overlays
-- Leaflet layer control with GeoMet WMS layers (`L.tileLayer.wms`, `https://geo.weather.gc.ca/geomet`).
-- **Radar:** latest precipitation radar mosaic, with optional animation over the last ~2–3 hours.
-- **HRDPS fields:** precipitation / temperature / wind with a forecast time slider. Available times are read from the WMS GetCapabilities time dimension for the chosen layer.
-- Layer names and time handling to be verified against GetCapabilities at build time. Legends via WMS GetLegendGraphic.
+### Phase 2: GeoMet overlays ✅ done 2026-11-30
+
+Built as a **separate page**, `maps.html` (user decision), linked from a "Maps" button on the comparison page. Both pages use the same tab and pass the location in the URL. Clicking the map offers "Compare models here".
+- **One timeline** (user decision): radar frames for the last 3 h (6 min), then HRDPS hours after the last radar frame (to +48 h). In the radar period, HRDPS layers snap to the nearest hour (within 30 min) and the label says "valid …". Layers with no data at the selected time are greyed out in the list.
+- **Layers** (verified against GetCapabilities 2026-11-30):
+  - `RADAR_1KM_RRAI` (rain, style `Radar-Rain_Dis-14colors`) and `RADAR_1KM_RSNO` (snow, `Radar-Snow_Dis-14colors`) are **two conversions of the same echoes, not complementary**. Stacking them hides one and caused seams, so they're separate radio choices (like weather.gc.ca's Rain/Snow toggle). No combined precipitation-type radar layer exists.
+  - Each radar layer has its own inverted coverage mask (`RADAR_COVERAGE_RRAI.INV` / `RSNO.INV`, latest time, no TIME param).
+  - HRDPS: `HRDPS.CONTINENTAL_RT` (instantaneous precipitation rate, `PRECIPPRTMMH`, mm/h, starts at +1 h), `_NT` (`CLOUD`), `_TT` (`TEMPERATURE-LINEAR`), `_UU` (`WINDARROWKMH`, a checkbox overlay). Requests pin `dim_reference_time` to the run in GetCapabilities.
+- **GeoMet facts:** one layer per GetMap (comma lists are rejected); CORS open; tiles and capabilities `max-age=360`; an unknown TIME returns an XML exception with HTTP 200 (a blank tile). Full GetCapabilities is ~40 MB, so request it per layer (`&layer=`).
+- **Frames:** `TimedOverlay` (geomet.js) keeps one tile layer set per time, loads new times invisibly and swaps them in on `load` (4 s timeout). It caches 8 frames, dropped on pan/zoom. Tiles are 512 px. Capabilities refresh every 5 min.
+- **Timeline axis** (user request): the index-based slider is two linear zones, with radar 6-min frames (~40% of the width, easy to scrub) then forecast hours. It shows hour ticks; labels every 1/2/3/6/12 h per zone (whatever fits ≥ 42 px); bold weekday labels at local midnight; "Radar"/"Forecast" captions; a shaded radar part of the track; and a red **Now** badge and line, interpolated between steps and updated each minute. The custom slider thumb is 16 px (`THUMB` in maps.js), which must match the CSS so ticks align.
+- **Legends** (user request): GeoMet's GetLegendGraphic PNGs are ~490 px tall and unreadable when scaled, so the page draws its own compact colour bar (floating bottom-left, above the timebar). It's discrete bins for radar and precipitation rate, gradients for temperature and cloud. Colours were sampled from GeoMet's legend images on 2026-11-30 and live in each layer's `legend` spec in geomet.js; re-sample if GeoMet changes a style (`legendUrl()` gives the reference image).
+- Map page settings persist: `mapLayer`, `mapWind`, `mapOpacity`. Times are shown in the browser's time zone.
 
 ### Phase 3: ensembles
 - Open-Meteo Ensemble API: GEPS (and possibly GEFS / ECMWF ENS / RRFS ensemble; SREF is retired) spread charts for temperature and precipitation (median + percentile bands).
 
 ### Phase 4: publish
-- `git init`, push to GitHub.
+- ~~`git init`~~ done (local repo: `main` + `dev`). Create the GitHub repo and push.
 - The site lives in `src/`, and GitHub Pages' simple "deploy from branch" mode only serves the repo root or `/docs`. Instead, add a small GitHub Actions workflow (`actions/upload-pages-artifact` with `path: src`, then `actions/deploy-pages`) and set Pages' source to "GitHub Actions". Still no build step.
 - Confirm the site stays non-commercial (Open-Meteo free tier terms).
 
