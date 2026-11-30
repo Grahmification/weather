@@ -897,6 +897,17 @@ a.model-link:hover .model-name {
   font-weight: 400;
 }
 
+/* Detail page: latest model run and its age. */
+.model-run {
+  margin-top: 4px;
+  color: var(--text-secondary);
+}
+
+.run-stale {
+  color: var(--error);
+  font-weight: 600;
+}
+
 .detail-facts {
   display: flex;
   flex-wrap: wrap;

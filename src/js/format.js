@@ -34,6 +34,28 @@ export function fmtHour(ms) {
   return `${h % 12 || 12}${h < 12 ? 'am' : 'pm'}`;
 }
 
+/**
+ * 12-hour clock with minutes, e.g. "3:26am".
+ * @param {number} ms
+ */
+export function fmtClock(ms) {
+  const d = new Date(ms);
+  const h = d.getUTCHours();
+  return `${h % 12 || 12}:${String(d.getUTCMinutes()).padStart(2, '0')}${h < 12 ? 'am' : 'pm'}`;
+}
+
+/**
+ * Rough age, e.g. "45 min", "7 h", "2 days".
+ * @param {number} seconds
+ */
+export function fmtAge(seconds) {
+  const min = Math.max(0, Math.round(seconds / 60));
+  if (min < 60) return `${min} min`;
+  const h = Math.round(min / 60);
+  if (h < 48) return `${h} h`;
+  return `${Math.round(h / 24)} days`;
+}
+
 /** @param {number} ms  e.g. "Mon" */
 export function fmtWeekday(ms) {
   return WEEKDAYS[new Date(ms).getUTCDay()];

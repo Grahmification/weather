@@ -6,6 +6,7 @@ import { nowLocalHour } from './format.js';
 
 const FORECAST_URL = 'https://api.open-meteo.com/v1/forecast';
 const ENSEMBLE_URL = 'https://ensemble-api.open-meteo.com/v1/ensemble';
+const META_URL = 'https://api.open-meteo.com/data';
 const GEOCODE_URL = 'https://geocoding-api.open-meteo.com/v1/search';
 
 /**
@@ -113,6 +114,7 @@ function applyUnits(params, units) {
  * @property {number} lon
  * @property {number} elevation
  * @property {string} tzAbbr
+ * @property {number} utcOffset                      Seconds
  * @property {string[]} times                         From the current hour to the model's last hour
  * @property {Record<string, (number | null)[]>} vars Variables with any data (aligned with times)
  * @property {Record<string, string>} units
@@ -184,12 +186,49 @@ export async function fetchModelDetail(lat, lon, modelId, units) {
     lon: json.longitude,
     elevation: json.elevation,
     tzAbbr: json.timezone_abbreviation,
+    utcOffset: json.utc_offset_seconds || 0,
     times: allTimes.slice(start, end),
     vars,
     units: units_,
   };
   detailCache.set(key, { at: Date.now(), data });
   return data;
+}
+
+/**
+ * @typedef {Object} RunInfo
+ * @property {number} init      Latest run's start (initialisation) time, Unix seconds
+ * @property {number} available When Open-Meteo finished publishing that run, Unix seconds
+ * @property {number} interval  Seconds between runs
+ */
+
+/** @type {Map<string, { at: number, data: RunInfo }>} */
+const runCache = new Map();
+
+/**
+ * Latest model run for an Open-Meteo dataset (see ModelDef.meta). Resolves to null on any failure;
+ * this is extra information, so it never blocks the page.
+ * @param {string} meta
+ * @returns {Promise<RunInfo | null>}
+ */
+export async function fetchRunInfo(meta) {
+  const hit = runCache.get(meta);
+  if (hit && Date.now() - hit.at < CACHE_MS) return hit.data;
+  try {
+    const res = await fetch(`${META_URL}/${encodeURIComponent(meta)}/static/meta.json`);
+    if (!res.ok) return null;
+    const json = await res.json();
+    const data = {
+      init: Number(json.last_run_initialisation_time),
+      available: Number(json.last_run_availability_time),
+      interval: Number(json.update_interval_seconds),
+    };
+    if (!(data.init > 0 && data.available > 0 && data.interval > 0)) return null;
+    runCache.set(meta, { at: Date.now(), data });
+    return data;
+  } catch {
+    return null;
+  }
 }
 
 /**

@@ -4,9 +4,9 @@
 // (day labels on the top pane, am/pm times on the bottom pane, one crosshair across all).
 
 import { MODELS, TIER_LABELS, FEATURES, RANGES } from './config.js';
-import { fetchModelDetail } from './api.js';
+import { fetchModelDetail, fetchRunInfo } from './api.js';
 import { settings, saveSettings } from './settings.js';
-import { toMs, fmtCoords, num } from './format.js';
+import { toMs, fmtCoords, fmtDateTime, fmtClock, fmtAge, num } from './format.js';
 import { cssVar, dotStyle } from './chartkit.js';
 import { segmented, lineKey } from './charts.js';
 import { addGroup as addPaneGroup } from './panes.js';
@@ -27,6 +27,8 @@ const validPoint = params.has('lat') && params.has('lon') && Math.abs(lat) <= 90
 let detail = null;
 /** @type {any[]} */
 let charts = [];
+/** @type {import('./api.js').RunInfo | null} */
+let runInfo = null;
 
 // ---------------------------------------------------------------------------
 // Header, controls, loading
@@ -130,14 +132,54 @@ function setStatus(msg, isError = false, retryable = true) {
   }
 }
 
+/**
+ * "Model run: Sun Nov 29, 4pm PST (00 UTC) · 7 h ago · published 3 h ago", in the location's time zone
+ * like the charts (SpotWX shows the model date the same way). Flags a run that's well overdue.
+ */
+function renderRun() {
+  const el = $('model-run');
+  if (!runInfo || !detail || !model) {
+    el.hidden = true;
+    return;
+  }
+  const { init, available, interval } = runInfo;
+  const now = Date.now() / 1000;
+  /** @param {number} t Unix seconds -> pseudo-UTC ms in the location's time zone */
+  const local = (t) => (t + detail.utcOffset) * 1000;
+  const utcHour = String(new Date(init * 1000).getUTCHours()).padStart(2, '0');
+  const tz = detail.tzAbbr;
+  el.replaceChildren(
+    `Model run: ${fmtDateTime(local(init))} ${tz} (${utcHour} UTC) · ${fmtAge(now - init)} ago · published ${fmtAge(now - available)} ago`,
+  );
+  // Overdue: no newer run for two update intervals plus a typical publishing delay.
+  if (now - init > 2 * interval + 6 * 3600) {
+    const warn = document.createElement('span');
+    warn.className = 'run-stale';
+    warn.textContent = ' · may be out of date';
+    el.append(warn);
+  }
+  el.title = [
+    `${model.label} run started ${fmtDateTime(local(init))} ${tz} (${utcHour} UTC).`,
+    `Open-Meteo finished publishing it at ${fmtClock(local(available))} ${tz}.`,
+    `New runs every ${Math.round(interval / 3600)} h.`,
+  ].join('\n');
+  el.hidden = false;
+}
+
 async function load() {
   if (!model || !validPoint) return;
+  // Run time loads alongside the forecast and never blocks it.
+  fetchRunInfo(model.meta).then((r) => {
+    runInfo = r;
+    renderRun();
+  });
   setStatus(detail ? '' : 'Loading forecast…');
   $('detail-charts').classList.add('loading');
   try {
     detail = await fetchModelDetail(lat, lon, model.id, settings.units);
     setStatus('');
     renderHeader();
+    renderRun();
     renderRange();
     renderCharts();
   } catch (e) {
@@ -513,6 +555,7 @@ function init() {
   }
   renderHeader();
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => renderCharts());
+  setInterval(renderRun, 60 * 1000); // keep "x h ago" current on a page left open
   load();
 }
 
