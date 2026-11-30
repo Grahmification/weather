@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Point Forecast: multi-model weather comparison</title>
+  <meta name="description" content="Compare weather model forecasts (HRDPS, RDPS, GDPS, RRFS, HRRR, GFS, ECMWF) for any point.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='%23257de0'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <h1 class="brand">Point Forecast</h1>
+
+    <div class="search">
+      <label for="search" class="visually-hidden">Search for a place</label>
+      <input id="search" type="search" placeholder="Search place…" autocomplete="off"
+             role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list">
+      <ul id="search-results" class="search-results" role="listbox" hidden></ul>
+    </div>
+
+    <button id="geolocate" type="button" class="btn" title="Use my location">
+      <span aria-hidden="true">◎</span> My location
+    </button>
+
+    <details id="presets-menu" class="menu">
+      <summary class="btn">Presets ▾</summary>
+      <div class="menu-panel">
+        <ul id="presets-list" class="presets-list"></ul>
+        <div class="menu-footer">
+          <button id="export-presets" type="button" class="btn small">Export</button>
+          <button id="import-presets" type="button" class="btn small">Import</button>
+          <input id="import-file" type="file" accept="application/json,.json" hidden>
+        </div>
+      </div>
+    </details>
+
+    <div id="units-control" class="units"></div>
+  </header>
+
+  <div id="map" aria-label="Map. Click to choose a forecast location."></div>
+
+  <main class="forecast">
+    <p id="prompt" class="prompt">Click the map, search for a place, or use your location to see a multi-model forecast.</p>
+
+    <div id="forecast-content" class="forecast-layout" hidden>
+      <div class="forecast-main">
+        <div class="loc-header">
+          <div>
+            <h2 id="loc-name"></h2>
+            <p id="loc-meta" class="muted"></p>
+          </div>
+          <button id="save-preset" type="button" class="btn">Save location</button>
+        </div>
+
+        <div id="status" class="status" role="status" hidden></div>
+
+        <div id="charts" class="charts"></div>
+      </div>
+
+      <!-- Pinned sidebar on wide screens; a bottom bar + drawer on phones. -->
+      <aside id="sidebar" class="sidebar" aria-label="Range and models">
+        <button id="sidebar-toggle" type="button" class="sidebar-toggle" aria-expanded="false" aria-controls="sidebar-panel">
+          <span class="sidebar-toggle-label">Models &amp; range</span>
+          <span id="sidebar-keys" class="sidebar-keys" aria-hidden="true"></span>
+          <span class="sidebar-toggle-caret" aria-hidden="true">▴</span>
+        </button>
+        <div id="sidebar-panel" class="sidebar-panel">
+          <h3 class="sidebar-title">Range</h3>
+          <div id="range-control"></div>
+          <h3 class="sidebar-title">Models</h3>
+          <div id="model-list" class="model-list" role="group" aria-label="Show or hide models"></div>
+          <p class="sidebar-legend muted">
+            <span class="feat feat-cloud_base" aria-hidden="true">☁</span> cloud base height<br>
+            <span class="feat feat-freezing_level_height" aria-hidden="true">❄</span> freezing level<br>
+            <span class="hover-hint">Hover a model to highlight it.</span>
+          </p>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <p>
+      Weather data by <a href="https://open-meteo.com/">Open-Meteo.com</a>
+      (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), from models by
+      Environment and Climate Change Canada, NOAA, and ECMWF.
+      Map &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors.
+      Raw model output, not an official forecast.
+    </p>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"
+          integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.2/dist/chart.umd.min.js"
+          integrity="sha384-wFIO1nJgUOP2XDesMi2Xqyej8+jLnzOfBrJbdvz7Pp+UI88xOiL08fKFupi2KqR0" crossorigin="anonymous"></script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

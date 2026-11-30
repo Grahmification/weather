@@ -1,0 +1,459 @@
+// @ts-check
+// App entry point: wires the map, location sources, presets, settings, and charts.
+
+import { MODELS, RANGES, TIER_LABELS, FEATURES } from './config.js';
+import { fetchForecast } from './api.js';
+import { fmtCoords } from './format.js';
+import { settings, saveSettings } from './settings.js';
+import { initMap, setMarker } from './map.js';
+import { locationFromUrl, writeUrl, getBrowserLocation, initSearch } from './location.js';
+import {
+  listPresets,
+  getDefaultPreset,
+  addPreset,
+  renamePreset,
+  removePreset,
+  toggleDefault,
+  exportPresets,
+  importPresets,
+  onPresetsChange,
+} from './presets.js';
+import { renderCharts, segmented, lineKey, highlightModel } from './charts.js';
+
+/** @typedef {import('./settings.js').Location} Location */
+/** @typedef {import('./api.js').Forecast} Forecast */
+
+/** @param {string} id */
+const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
+
+const el = {
+  prompt: $('prompt'),
+  content: $('forecast-content'),
+  locName: $('loc-name'),
+  locMeta: $('loc-meta'),
+  savePreset: /** @type {HTMLButtonElement} */ ($('save-preset')),
+  status: $('status'),
+  rangeControl: $('range-control'),
+  modelList: $('model-list'),
+  sidebar: $('sidebar'),
+  sidebarToggle: /** @type {HTMLButtonElement} */ ($('sidebar-toggle')),
+  sidebarKeys: $('sidebar-keys'),
+  charts: $('charts'),
+  search: /** @type {HTMLInputElement} */ ($('search')),
+  searchResults: /** @type {HTMLUListElement} */ ($('search-results')),
+  geolocate: /** @type {HTMLButtonElement} */ ($('geolocate')),
+  unitsControl: $('units-control'),
+  presetsMenu: /** @type {HTMLDetailsElement} */ ($('presets-menu')),
+  presetsList: $('presets-list'),
+  exportPresets: $('export-presets'),
+  importPresets: $('import-presets'),
+  importFile: /** @type {HTMLInputElement} */ ($('import-file')),
+};
+
+/** @type {Location | null} */
+let current = null;
+/** @type {Forecast | null} */
+let forecast = null;
+let requestId = 0;
+
+// ---------------------------------------------------------------------------
+// Location selection and loading
+
+/**
+ * @param {Location} loc
+ * @param {{ pan?: boolean }} [opts]
+ */
+function selectLocation(loc, opts = {}) {
+  current = { lat: loc.lat, lon: loc.lon, name: loc.name || '' };
+  setMarker(current.lat, current.lon, opts.pan !== false);
+  writeUrl(current, !!current.name);
+  saveSettings({ lastLocation: current });
+  el.prompt.hidden = true;
+  el.content.hidden = false;
+  renderHeader();
+  load();
+}
+
+async function load() {
+  if (!current) return;
+  const id = ++requestId;
+  el.content.classList.add('loading');
+  setStatus(forecast ? '' : 'Loading forecast…');
+  try {
+    const fc = await fetchForecast(current.lat, current.lon, settings.units);
+    if (id !== requestId) return;
+    forecast = fc;
+    setStatus('');
+    render();
+  } catch (e) {
+    if (id !== requestId) return;
+    // Don't leave a different location's forecast on screen under this location's name.
+    if (forecast && !sameLocation(forecast, current)) clearForecast();
+    setStatus(/** @type {Error} */ (e).message || 'Something went wrong loading the forecast.', true);
+  } finally {
+    if (id === requestId) el.content.classList.remove('loading');
+  }
+}
+
+/**
+ * Whether a forecast was fetched for this location (API snaps to a grid point, so
+ * compare the requested coordinates we stored alongside it).
+ * @param {Forecast} fc
+ * @param {Location} loc
+ */
+function sameLocation(fc, loc) {
+  return fc.requestedLat === loc.lat && fc.requestedLon === loc.lon;
+}
+
+function clearForecast() {
+  forecast = null;
+  el.charts.replaceChildren();
+  el.modelList.replaceChildren();
+  el.rangeControl.replaceChildren();
+  el.sidebarKeys.replaceChildren();
+  renderHeader();
+}
+
+/**
+ * @param {string} msg
+ * @param {boolean} [isError]
+ */
+function setStatus(msg, isError = false) {
+  el.status.replaceChildren();
+  el.status.hidden = !msg;
+  el.status.classList.toggle('error', isError);
+  if (!msg) return;
+  el.status.append(document.createTextNode(msg));
+  if (isError) {
+    const retry = document.createElement('button');
+    retry.type = 'button';
+    retry.textContent = 'Retry';
+    retry.addEventListener('click', load);
+    el.status.append(' ', retry);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Rendering
+
+function renderHeader() {
+  if (!current) return;
+  el.locName.textContent = current.name || fmtCoords(current.lat, current.lon);
+  const parts = [fmtCoords(current.lat, current.lon)];
+  if (forecast) {
+    parts.push(`grid elevation ${Math.round(forecast.elevation)} m`);
+    parts.push(`times in ${forecast.tzAbbr}`);
+  }
+  el.locMeta.textContent = parts.join(' · ');
+  const saved = findPresetAt(current.lat, current.lon);
+  el.savePreset.disabled = !!saved;
+  el.savePreset.textContent = saved ? 'Saved' : 'Save location';
+}
+
+function render() {
+  if (!forecast) return;
+  renderHeader();
+  renderControls();
+  renderForecastBody();
+}
+
+function renderForecastBody() {
+  if (!forecast) return;
+  const fc = forecast;
+  if (!Object.keys(fc.models).length) {
+    el.charts.replaceChildren();
+    setStatus('No model data is available for this location.', true);
+    return;
+  }
+  renderCharts(el.charts, fc, {
+    rangeDays: settings.rangeDays,
+    hidden: new Set(settings.hiddenModels),
+    precipMode: settings.precipMode,
+    units: settings.units,
+    onPrecipMode: (mode) => {
+      saveSettings({ precipMode: mode });
+      renderForecastBody();
+    },
+  });
+}
+
+function renderControls() {
+  if (!forecast) return;
+  const fc = forecast;
+
+  el.rangeControl.replaceChildren(
+    segmented(
+      RANGES.map((d) => [String(d), `${d} days`]),
+      String(settings.rangeDays),
+      (v) => {
+        saveSettings({ rangeDays: Number(v) });
+        renderControls();
+        renderForecastBody();
+      },
+      'Forecast range',
+    ),
+  );
+
+  // Model list, grouped by tier (High-res / Regional / Global). Models without data at this
+  // point stay listed (greyed) so the list is always the same and easy to learn.
+  el.modelList.replaceChildren();
+  el.sidebarKeys.replaceChildren();
+  const hidden = new Set(settings.hiddenModels);
+  for (const tier of /** @type {const} */ (['high', 'regional', 'global'])) {
+    const group = document.createElement('div');
+    group.className = 'model-group';
+    const label = document.createElement('div');
+    label.className = 'model-group-label';
+    label.textContent = TIER_LABELS[tier];
+    group.append(label);
+
+    for (const m of MODELS.filter((x) => x.tier === tier)) {
+      const data = fc.models[m.id];
+      const shown = !!data && !hidden.has(m.id);
+      const row = document.createElement('div');
+      row.className = 'model-row';
+      row.classList.toggle('unavailable', !data);
+
+      // Checkbox: show/hide the model on the charts.
+      const check = document.createElement('button');
+      check.type = 'button';
+      check.className = 'model-check';
+      check.disabled = !data;
+      check.setAttribute('aria-pressed', String(shown));
+      check.setAttribute('aria-label', `Show ${m.label} on the charts`);
+
+      // Rest of the row: opens the single-model detail page in a new tab.
+      const link = document.createElement(data ? 'a' : 'span');
+      link.className = 'model-link';
+      if (data && current && link instanceof HTMLAnchorElement) {
+        const q = new URLSearchParams({ model: m.id, lat: current.lat.toFixed(4), lon: current.lon.toFixed(4) });
+        if (current.name) q.set('name', current.name);
+        link.href = `model.html?${q}`;
+        link.target = '_blank';
+        link.rel = 'noopener';
+      }
+      const name = document.createElement('span');
+      name.className = 'model-name';
+      name.textContent = m.label;
+      const badge = document.createElement('span');
+      badge.className = 'model-badge';
+      badge.textContent = data ? `${m.range}/${m.res}` : 'no data here';
+      link.append(lineKey(m), name, badge);
+
+      const features = data ? FEATURES.filter((f) => data[f.variable]) : [];
+      for (const f of features) {
+        const icon = document.createElement('span');
+        icon.className = `feat feat-${f.variable}`;
+        icon.textContent = f.icon;
+        icon.setAttribute('aria-hidden', 'true');
+        link.append(icon);
+      }
+      link.title = [
+        `${m.label} (${m.agency}): ${m.range} forecast, ${m.res} grid.`,
+        m.about,
+        ...features.map((f) => `${f.icon} Provides ${f.name}.`),
+        data ? 'Click for a detailed view of this model (opens a new tab).' : 'No data at this location.',
+      ]
+        .filter(Boolean)
+        .join('\n');
+      row.append(check, link);
+
+      if (data) {
+        // Hover or focus a model to highlight it in every chart.
+        row.addEventListener('mouseenter', () => highlightModel(m.id));
+        row.addEventListener('mouseleave', () => highlightModel(null));
+        for (const el_ of [check, link]) {
+          el_.addEventListener('focus', () => highlightModel(m.id));
+          el_.addEventListener('blur', () => highlightModel(null));
+        }
+        check.addEventListener('click', () => {
+          highlightModel(null); // toggling hides/shows the model; don't leave others faded
+          const h = new Set(settings.hiddenModels);
+          if (h.has(m.id)) h.delete(m.id);
+          else h.add(m.id);
+          saveSettings({ hiddenModels: [...h] });
+          renderControls();
+          renderForecastBody();
+        });
+      }
+      group.append(row);
+      if (shown) el.sidebarKeys.append(lineKey(m));
+    }
+    el.modelList.append(group);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Units
+
+function renderUnits() {
+  el.unitsControl.replaceChildren(
+    segmented(
+      [
+        ['metric', 'Metric'],
+        ['imperial', 'Imperial'],
+      ],
+      settings.units,
+      (v) => {
+        saveSettings({ units: /** @type {'metric' | 'imperial'} */ (v) });
+        renderUnits();
+        load();
+      },
+      'Units',
+    ),
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Presets
+
+/**
+ * @param {number} lat
+ * @param {number} lon
+ */
+function findPresetAt(lat, lon) {
+  return listPresets().find((p) => Math.abs(p.lat - lat) < 1e-4 && Math.abs(p.lon - lon) < 1e-4) || null;
+}
+
+function renderPresets() {
+  const presets = listPresets();
+  const def = getDefaultPreset();
+  el.presetsList.replaceChildren();
+  if (!presets.length) {
+    const li = document.createElement('li');
+    li.className = 'muted presets-empty';
+    li.textContent = 'No saved locations yet. Pick a location and use "Save location".';
+    el.presetsList.append(li);
+  }
+  for (const p of presets) {
+    const li = document.createElement('li');
+    const go = document.createElement('button');
+    go.type = 'button';
+    go.className = 'preset-name';
+    go.textContent = p.name;
+    go.title = fmtCoords(p.lat, p.lon);
+    go.addEventListener('click', () => {
+      el.presetsMenu.open = false;
+      selectLocation({ lat: p.lat, lon: p.lon, name: p.name });
+    });
+
+    const star = iconButton(def && def.id === p.id ? '★' : '☆', 'Set as default location');
+    star.setAttribute('aria-pressed', String(!!def && def.id === p.id));
+    star.classList.add('star');
+    star.addEventListener('click', () => toggleDefault(p.id));
+
+    const rename = iconButton('✎', 'Rename');
+    rename.addEventListener('click', () => {
+      const name = prompt('Rename location', p.name);
+      if (name && name.trim()) renamePreset(p.id, name);
+    });
+
+    const del = iconButton('✕', 'Delete');
+    del.addEventListener('click', () => {
+      if (confirm(`Delete "${p.name}"?`)) removePreset(p.id);
+    });
+
+    li.append(go, star, rename, del);
+    el.presetsList.append(li);
+  }
+}
+
+/**
+ * @param {string} symbol
+ * @param {string} label
+ */
+function iconButton(symbol, label) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'icon-btn';
+  b.textContent = symbol;
+  b.title = label;
+  b.setAttribute('aria-label', label);
+  return b;
+}
+
+// ---------------------------------------------------------------------------
+// Startup
+
+function init() {
+  initMap('map', (lat, lon) => selectLocation({ lat, lon, name: '' }, { pan: false }));
+
+  initSearch(el.search, el.searchResults, (loc) => selectLocation(loc));
+
+  el.geolocate.addEventListener('click', async () => {
+    el.geolocate.disabled = true;
+    try {
+      const pos = await getBrowserLocation();
+      selectLocation({ lat: pos.lat, lon: pos.lon, name: '' });
+    } catch (e) {
+      alert(/** @type {Error} */ (e).message);
+    } finally {
+      el.geolocate.disabled = false;
+    }
+  });
+
+  el.savePreset.addEventListener('click', () => {
+    if (!current) return;
+    const suggested = current.name || fmtCoords(current.lat, current.lon);
+    const name = prompt('Name for this location', suggested);
+    if (!name || !name.trim()) return;
+    addPreset(name, current.lat, current.lon);
+    current.name = name.trim();
+    writeUrl(current, true);
+    saveSettings({ lastLocation: current });
+    renderHeader();
+  });
+
+  el.exportPresets.addEventListener('click', () => exportPresets());
+  el.importPresets.addEventListener('click', () => el.importFile.click());
+  el.importFile.addEventListener('change', async () => {
+    const file = el.importFile.files && el.importFile.files[0];
+    el.importFile.value = '';
+    if (!file) return;
+    try {
+      const { added, skipped } = importPresets(await file.text());
+      alert(`Imported ${added} location${added === 1 ? '' : 's'}${skipped ? `, skipped ${skipped} (duplicates or invalid)` : ''}.`);
+    } catch (e) {
+      alert(/** @type {Error} */ (e).message);
+    }
+  });
+
+  // Phone layout: the sidebar is a bottom bar that opens into a drawer.
+  /** @param {boolean} open */
+  const setDrawer = (open) => {
+    el.sidebar.classList.toggle('open', open);
+    el.sidebarToggle.setAttribute('aria-expanded', String(open));
+  };
+  el.sidebarToggle.addEventListener('click', () => setDrawer(!el.sidebar.classList.contains('open')));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') setDrawer(false);
+  });
+  document.addEventListener('click', (e) => {
+    // composedPath() still includes elements re-rendered during the click (e.g. a toggled model row).
+    if (el.sidebar.classList.contains('open') && !e.composedPath().includes(el.sidebar)) {
+      setDrawer(false);
+    }
+  });
+
+  // Close the presets menu when clicking elsewhere.
+  document.addEventListener('click', (e) => {
+    if (el.presetsMenu.open && !e.composedPath().includes(el.presetsMenu)) {
+      el.presetsMenu.open = false;
+    }
+  });
+
+  onPresetsChange(() => {
+    renderPresets();
+    renderHeader();
+  });
+  renderPresets();
+  renderUnits();
+
+  // Re-render charts with the new palette when the OS theme changes.
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => render());
+
+  const start = locationFromUrl() || getDefaultPreset() || settings.lastLocation;
+  if (start) selectLocation({ lat: start.lat, lon: start.lon, name: start.name || '' });
+}
+
+init();

@@ -1,0 +1,140 @@
+// @ts-check
+// Static configuration: models, variables, defaults.
+
+/**
+ * @typedef {'high' | 'regional' | 'global'} Tier
+ *
+ * @typedef {Object} ModelDef
+ * @property {string} id      Open-Meteo model ID
+ * @property {string} label   Short display name
+ * @property {string} agency  ECCC / NOAA / ECMWF
+ * @property {string} range   Forecast length, short form (sidebar badge)
+ * @property {string} res     Grid spacing, short form (sidebar badge)
+ * @property {string} about   Plain-English description (hover text)
+ * @property {string} color   Colour key, maps to CSS var --model-<color>
+ * @property {Tier} tier      Resolution class; sets the line style (see TIER_STYLE in charts.js)
+ * @property {boolean} [defaultHidden] Starts unticked on the comparison charts
+ */
+
+/**
+ * Models shown, grouped by agency, high-res first.
+ * Colour = agency family (ECCC cool, NOAA warm, ECMWF purple); line style = tier.
+ * Colours are validated so models in the same tier stay distinguishable (incl. colour-blind).
+ * IDs verified with live Open-Meteo requests on 2026-11-30; ranges/resolutions from observed
+ * data and Open-Meteo's docs.
+ * @type {ModelDef[]}
+ */
+export const MODELS = [
+  {
+    id: 'gem_hrdps_continental', label: 'HRDPS', agency: 'ECCC', range: '2d', res: '2.5km', color: 'hrdps', tier: 'high',
+    about: "Environment Canada's high-resolution model. Best Canadian detail for terrain and coast over the next 2 days.",
+  },
+  {
+    id: 'gem_regional', label: 'RDPS', agency: 'ECCC', range: '3.5d', res: '10km', color: 'rdps', tier: 'regional',
+    about: "Environment Canada's regional model for North America.",
+  },
+  {
+    id: 'gem_global', label: 'GDPS', agency: 'ECCC', range: '10d', res: '15km', color: 'gdps', tier: 'global',
+    about: "Environment Canada's global model.",
+  },
+  {
+    id: 'ncep_rrfs_conus', label: 'RRFS 3km', agency: 'NOAA', range: '3.5d', res: '3km', color: 'rrfs3', tier: 'high',
+    about: "NOAA's new high-resolution model (replaced the NAM in Nov 2026). Covers the US and southern Canada.",
+  },
+  {
+    id: 'gfs_hrrr', label: 'HRRR', agency: 'NOAA', range: '2d', res: '3km', color: 'hrrr', tier: 'high',
+    defaultHidden: true, // RRFS 3km is its replacement; HRRR stays available for comparison
+    about: "NOAA's rapid-refresh high-resolution model, updated hourly. Covers the US and southern Canada. Being replaced by RRFS.",
+  },
+  {
+    id: 'ncep_rrfs_north_america', label: 'RRFS-NA', agency: 'NOAA', range: '3.5d', res: '13km', color: 'rrfsna', tier: 'regional',
+    about: "NOAA's RRFS over all of North America, including northern Canada.",
+  },
+  // gfs_global = pure GFS. (gfs_seamless swaps in HRRR wherever HRRR exists, duplicating it.)
+  {
+    id: 'gfs_global', label: 'GFS', agency: 'NOAA', range: '16d', res: '13km', color: 'gfs', tier: 'global',
+    about: "NOAA's global model. Longest range here.",
+  },
+  {
+    id: 'ecmwf_ifs025', label: 'ECMWF', agency: 'ECMWF', range: '15d', res: '25km', color: 'ecmwf', tier: 'global',
+    defaultHidden: true,
+    about: 'The European global model. Often the most reliable for the big-picture pattern.',
+  },
+];
+
+/** Labels for the sidebar groups. */
+export const TIER_LABELS = { high: 'High-res', regional: 'Regional', global: 'Global' };
+
+/** Optional data some models provide; shown as icon badges and as their own charts. */
+export const FEATURES = [
+  { variable: 'cloud_base', icon: '☁', name: 'cloud base height' },
+  { variable: 'freezing_level_height', icon: '❄', name: 'freezing level' },
+];
+
+/** Hourly variables requested from Open-Meteo. */
+export const HOURLY_VARS = [
+  'temperature_2m',
+  'dew_point_2m',
+  'relative_humidity_2m',
+  'precipitation',
+  'snowfall',
+  'precipitation_probability',
+  'wind_speed_10m',
+  'wind_gusts_10m',
+  'wind_direction_10m',
+  'cloud_cover',
+  'pressure_msl',
+  'freezing_level_height',
+  'cape',
+  'visibility',
+  'cloud_base', // RRFS only (verified)
+];
+
+/** Everything requested for the single-model detail page. */
+export const DETAIL_VARS = [
+  'temperature_2m',
+  'dew_point_2m',
+  'apparent_temperature',
+  'wet_bulb_temperature_2m',
+  'temperature_925hPa',
+  'temperature_850hPa',
+  'geopotential_height_925hPa', // height of the 925 hPa level (for labels)
+  'geopotential_height_850hPa',
+  'relative_humidity_2m',
+  'precipitation',
+  'rain',
+  'showers',
+  'snowfall',
+  'cloud_cover',
+  'cloud_cover_low',
+  'cloud_cover_mid',
+  'cloud_cover_high',
+  'wind_speed_10m',
+  'wind_gusts_10m',
+  'wind_direction_10m',
+  'wind_speed_925hPa',
+  'wind_speed_850hPa',
+  'pressure_msl',
+  'freezing_level_height',
+  'cloud_base',
+  'cloud_top', // RRFS only (verified)
+  'visibility', // RRFS, HRRR, GFS (verified)
+  'cape',
+  'lifted_index',
+  'shortwave_radiation',
+];
+
+/** Range selector options, in days. */
+export const RANGES = [2, 5, 10];
+
+/** Days requested from the API (one extra so 10 full days remain after trimming past hours). */
+export const FORECAST_DAYS = 11;
+
+/** Initial map view: Canada. */
+export const DEFAULT_VIEW = { center: /** @type {[number, number]} */ ([57, -96]), zoom: 3 };
+
+/** Zoom used when jumping to a chosen location. */
+export const LOCATION_ZOOM = 9;
+
+/** Forecast cache lifetime. */
+export const CACHE_MS = 10 * 60 * 1000;

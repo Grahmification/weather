@@ -1,0 +1,61 @@
+# Point Forecast
+
+A static, SpotWX-style multi-model weather site. Click the map, search for a place, or use your location to compare forecasts from HRDPS, RDPS, GDPS, RRFS, HRRR, GFS and ECMWF side by side.
+
+There's no backend and no build step: plain HTML, CSS and JavaScript (ES modules). Leaflet and Chart.js load from jsDelivr with pinned versions and SRI hashes.
+
+## Run locally
+
+Double-click `run.bat` (Windows). It serves the `src` folder and opens your browser.
+
+Or run it manually. ES modules don't load from `file://`, so serve `src` over HTTP:
+
+```sh
+python -m http.server 8000 --directory src
+```
+
+Then open http://localhost:8000. VS Code's Live Server extension also works: open `src/index.html` and click **Go Live**.
+
+## Features
+
+- Multi-model charts: temperature, precipitation (accumulated or bars), wind with gust dots, cloud cover, sea-level pressure
+- Freezing level ❄ and cloud base ☁ charts, from the models that provide them
+- Pinned sidebar (bottom drawer on phones) with the range selector and model list: forecast length/resolution badges, ❄/☁ icons, hover descriptions, hover-to-highlight. Models without data at the point are greyed out.
+- **Single-model detail page** (`model.html`): click a model in the sidebar (the checkbox still toggles it). SpotWX-style stacked panes sharing one time axis, in this order:
+  1. Temperature & humidity: temp, dew point, feels like, plus wet bulb and 925/850 hPa temps (hidden by default; legends show each level's typical height); RH pane below.
+  2. Precipitation & clouds: hourly bars split rain/snow, running totals, cloud cover pane below.
+  3. Clouds: High / Middle / Low layer panes, then a height pane (cloud base, cloud top, freezing level) and visibility, where the model provides them.
+  4. Wind & pressure: 10 m wind area, gust dots, 925/850 hPa winds, direction arrows; pressure pane below.
+  5. Instability (CAPE, lifted index) and solar radiation.
+
+  Clickable legends toggle series.
+- 2 / 5 / 10-day range, metric/imperial units, times in the location's local time zone
+- Place search, browser geolocation, shareable `?lat=&lon=&name=` URLs
+- Saved location presets (stored in your browser) with a default location and JSON export/import
+- Follows the system light/dark theme
+
+## Files
+
+| Path | Purpose |
+|---|---|
+| `src/index.html` | Comparison page shell and CDN scripts |
+| `src/model.html` | Single-model detail page |
+| `src/css/style.css` | Layout, theme tokens, responsive rules |
+| `src/js/config.js` | Model list, variables, defaults |
+| `src/js/api.js` | Open-Meteo forecast and geocoding requests and parsing |
+| `src/js/chartkit.js` | Shared chart pieces: time axis, day labels, crosshair |
+| `src/js/charts.js` | Comparison charts |
+| `src/js/detail.js` | Detail page |
+| `src/js/map.js` | Leaflet map |
+| `src/js/location.js` | URL params, geolocation, search box |
+| `src/js/presets.js` | Saved locations, export/import |
+| `src/js/settings.js` | Persisted settings |
+| `src/js/main.js` | App wiring |
+
+`run.bat` starts the local server. See `PLAN.md` for the roadmap and `weather-data-sources.md` for the research behind it.
+
+## Data and attribution
+
+- Weather data: [Open-Meteo](https://open-meteo.com/) (CC BY 4.0). The free API is for **non-commercial use** only.
+- Model data from Environment and Climate Change Canada, NOAA and ECMWF.
+- Map tiles © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors.

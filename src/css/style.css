@@ -1,0 +1,1022 @@
+/* ---------------------------------------------------------------------------
+   Theme tokens. Light by default, dark via prefers-color-scheme.
+   Series colours: validated 8-slot categorical palette (light and dark steps).
+   --------------------------------------------------------------------------- */
+:root {
+  color-scheme: light;
+  --page: #f9f9f9;
+  --surface: #ffffff;
+  --surface-2: #f2f2f2;
+  --text-primary: #191919;
+  --text-secondary: #666666;
+  --grid: #e7e7e7;
+  --grid-minor: #f3f3f3;
+  --axis: #c2c2c2;
+  --border: rgba(11, 11, 11, 0.12);
+  --accent: #1b64be;
+  --accent-wash: rgba(37, 125, 224, 0.12);
+  --error: #b42318;
+  --error-wash: rgba(220, 60, 61, 0.1);
+
+  /* Model colours: agency family (ECCC cool, NOAA warm, ECMWF purple). Validated
+     all-pairs within each tier (line style separates tiers), light and dark. */
+  --model-hrdps: #1757ac;
+  --model-rdps: #0097a7;
+  --model-gdps: #3a9e3a;
+  --model-rrfs3: #cc2e2e;
+  --model-hrrr: #ef7a10;
+  --model-rrfsna: #c89b00;
+  --model-gfs: #e05fa0;
+  --model-ecmwf: #7048d8;
+
+  /* Detail page series (SpotWX-like). Temp/feels/wet-bulb validated all-pairs; dew point is
+     separated from temp by diamond markers + line weight (red/green). */
+  --wx-temp: #d62728;
+  --wx-dew: #2ca02c;
+  --wx-feels: #7048d8;
+  --wx-wetbulb: #0097a7;
+  --wx-upper1: #8a8a8a;
+  --wx-upper2: #4d4d4d;
+  --wx-rh: #3a7bd5;
+  --wx-rain: #2f6fdb;
+  --wx-snow: #9aa7bd;
+  --wx-snow-line: #6c7a92;
+  --wx-cloud: #9e9e9e;
+  --wx-cloud-line: #5a5a5a;
+  --wx-vis: #b39b00;
+  --wx-wind: #2e9e4a;
+  --wx-gust: #1d6b31;
+  --wx-pressure: #555555;
+  --wx-freeze: #2f6fdb;
+  --wx-cloudbase: #6b6b6b;
+  --wx-low: #4d4d4d;
+  --wx-mid: #8a8a8a;
+  --wx-high: #3a7bd5;
+  --wx-cape: #e07b00;
+  --wx-li: #7048d8;
+  --wx-sun: #d9a400;
+  --wx-ref: #2f6fdb;
+
+  --radius: 8px;
+  --font: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #0b0b0b;
+    --surface: #191919;
+    --surface-2: #232323;
+    --text-primary: #efefef;
+    --text-secondary: #9c9c9c;
+    --grid: #303030;
+    --grid-minor: #232323;
+    --axis: #474747;
+    --border: rgba(255, 255, 255, 0.12);
+    --accent: #6aabf1;
+    --accent-wash: rgba(51, 140, 237, 0.18);
+    --error: #f97066;
+    --error-wash: rgba(235, 98, 99, 0.15);
+
+    --model-hrdps: #4d8ff0;
+    --model-rdps: #12a9b9;
+    --model-gdps: #38b04c;
+    --model-rrfs3: #c4302c;
+    --model-hrrr: #dc8615;
+    --model-rrfsna: #b88d0e;
+    --model-gfs: #e0609e;
+    --model-ecmwf: #9b85f0;
+
+    --wx-temp: #e8504d;
+    --wx-dew: #3fb54f;
+    --wx-feels: #9b85f0;
+    --wx-wetbulb: #12a9b9;
+    --wx-upper1: #9a9a9a;
+    --wx-upper2: #cfcfcf;
+    --wx-rh: #5b9bf0;
+    --wx-rain: #5b9bf0;
+    --wx-snow: #c9d3e3;
+    --wx-snow-line: #dfe6f2;
+    --wx-cloud: #8a8a8a;
+    --wx-cloud-line: #c4c4c4;
+    --wx-vis: #e6d33d;
+    --wx-wind: #4cc46a;
+    --wx-gust: #9be6ad;
+    --wx-pressure: #bbbbbb;
+    --wx-freeze: #6aabf1;
+    --wx-cloudbase: #bdbdbd;
+    --wx-low: #cfcfcf;
+    --wx-mid: #9a9a9a;
+    --wx-high: #6aabf1;
+    --wx-cape: #f0a040;
+    --wx-li: #9b85f0;
+    --wx-sun: #f2c94c;
+    --wx-ref: #6aabf1;
+  }
+
+  /* Darken OpenStreetMap tiles to match. */
+  .leaflet-tile-pane {
+    filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.85);
+  }
+  .leaflet-container {
+    background: #1b1b1b;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Base
+   --------------------------------------------------------------------------- */
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+}
+
+body {
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--text-primary);
+  background: var(--page);
+}
+
+a {
+  color: var(--accent);
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-weight: 600;
+}
+
+.muted {
+  color: var(--text-secondary);
+}
+
+.small-text {
+  font-size: 13px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  cursor: pointer;
+  white-space: nowrap;
+  list-style: none;
+}
+
+.btn::-webkit-details-marker {
+  display: none;
+}
+
+a.btn {
+  text-decoration: none;
+}
+
+.btn:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.btn.small {
+  padding: 4px 10px;
+  font-size: 13px;
+}
+
+/* ---------------------------------------------------------------------------
+   Top bar
+   --------------------------------------------------------------------------- */
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  position: relative;
+  z-index: 1001; /* above Leaflet controls so menus overlay the map */
+}
+
+.brand {
+  font-size: 17px;
+  margin-right: 8px;
+}
+
+.search {
+  position: relative;
+  flex: 1 1 200px;
+  max-width: 360px;
+}
+
+.search input {
+  width: 100%;
+  padding: 7px 10px;
+  font: inherit;
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.search-results {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+}
+
+.search-results li {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.search-results li.active,
+.search-results li:hover {
+  background: var(--accent-wash);
+}
+
+.search-results small {
+  color: var(--text-secondary);
+}
+
+.search-results .search-empty {
+  cursor: default;
+  color: var(--text-secondary);
+}
+
+.units {
+  margin-left: auto;
+}
+
+/* Presets menu */
+.menu {
+  position: relative;
+}
+
+.menu-panel {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  width: min(320px, 90vw);
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+}
+
+
+.presets-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 50vh;
+  overflow-y: auto;
+}
+
+.presets-list li {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.presets-empty {
+  padding: 8px;
+  font-size: 13px;
+}
+
+.preset-name {
+  flex: 1;
+  text-align: left;
+  padding: 8px;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.preset-name:hover,
+.icon-btn:hover {
+  background: var(--surface-2);
+}
+
+.icon-btn {
+  width: 34px;
+  height: 34px;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+  color: var(--text-secondary);
+}
+
+.icon-btn.star[aria-pressed="true"] {
+  color: #e0a100;
+}
+
+.menu-footer {
+  display: flex;
+  gap: 6px;
+  padding: 6px 2px 2px;
+  margin-top: 4px;
+  border-top: 1px solid var(--border);
+}
+
+/* Segmented control */
+.segmented {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.segmented button {
+  padding: 5px 10px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.segmented button + button {
+  border-left: 1px solid var(--border);
+}
+
+.segmented button[aria-pressed="true"] {
+  background: var(--accent-wash);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* ---------------------------------------------------------------------------
+   Map
+   --------------------------------------------------------------------------- */
+#map {
+  height: 40vh;
+  min-height: 260px;
+  z-index: 0;
+}
+
+/* ---------------------------------------------------------------------------
+   Forecast
+   --------------------------------------------------------------------------- */
+.forecast {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 12px;
+}
+
+.prompt {
+  padding: 24px 8px;
+  text-align: center;
+  color: var(--text-secondary);
+}
+
+#forecast-content.loading .charts {
+  opacity: 0.5;
+  transition: opacity 0.15s;
+}
+
+.loc-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.loc-header h2 {
+  font-size: 20px;
+}
+
+.loc-header p {
+  margin: 2px 0 0;
+  font-size: 13px;
+}
+
+.status {
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.status.error {
+  color: var(--error);
+  background: var(--error-wash);
+}
+
+.status button {
+  margin-left: 8px;
+}
+
+/* Legend key mirrors the line: colour = model, thickness/dashes = tier. */
+.line-key {
+  display: inline-block;
+  width: 18px;
+  height: 3px;
+  border-radius: 2px;
+  flex: none;
+  background: var(--c);
+}
+
+.line-key[data-tier="high"] {
+  height: 4px;
+}
+
+.line-key[data-tier="global"] {
+  border-radius: 0;
+  background: repeating-linear-gradient(90deg, var(--c) 0 5px, transparent 5px 8px);
+}
+
+.charts {
+  display: grid;
+  grid-template-columns: 1fr;
+  align-items: start;
+  gap: 12px;
+}
+
+.chart-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 10px 6px;
+  min-width: 0;
+}
+
+.chart-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.chart-header h3 {
+  font-size: 14px;
+}
+
+.chart-unit {
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+
+.chart-box {
+  position: relative;
+  height: 220px;
+}
+
+@media (min-width: 900px) {
+  .chart-box {
+    height: 260px;
+  }
+}
+
+/* Shorter pane stacked under a chart in the same card (e.g. cloud base under cloud cover). */
+.chart-box.chart-sub {
+  height: 150px;
+}
+
+.precip-totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding: 6px 2px 2px;
+  font-size: 12px;
+}
+
+.total-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------------------------------------------------------------------------
+   Forecast layout + sidebar (range and model list)
+   Wide screens: charts on the left, sidebar pinned on the right while scrolling.
+   Phones: sidebar becomes a bottom bar that opens into a drawer.
+   --------------------------------------------------------------------------- */
+.forecast-layout:not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 250px;
+  gap: 16px;
+  align-items: start;
+}
+
+.forecast-main {
+  min-width: 0;
+}
+
+.sidebar {
+  position: sticky;
+  top: 12px;
+  z-index: 5;
+}
+
+.sidebar-panel {
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
+  padding: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.sidebar-toggle {
+  display: none;
+}
+
+.sidebar-title {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+  margin: 2px 0 6px;
+}
+
+.sidebar-title:not(:first-child) {
+  margin-top: 14px;
+}
+
+.model-group + .model-group {
+  margin-top: 8px;
+}
+
+.model-group-label {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin: 0 0 2px 4px;
+}
+
+.model-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border-radius: 6px;
+  font-size: 13px;
+}
+
+.model-row:hover:not(.unavailable) {
+  background: var(--accent-wash);
+}
+
+.model-row.unavailable {
+  opacity: 0.45;
+}
+
+/* The row (minus the checkbox) is a link to the model's detail page. */
+.model-link {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: 1;
+  min-width: 0;
+  padding: 5px 6px 5px 2px;
+  color: inherit;
+  text-decoration: none;
+  border-radius: 6px;
+}
+
+a.model-link:hover .model-name {
+  text-decoration: underline;
+}
+
+/* Checkbox-style toggle */
+.model-check {
+  width: 26px;
+  height: 26px;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.model-check:disabled {
+  cursor: default;
+}
+
+.model-check::before {
+  content: "";
+  grid-area: 1 / 1;
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid var(--axis);
+  border-radius: 3px;
+  box-sizing: border-box;
+}
+
+.model-check[aria-pressed="true"]::before {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.model-check[aria-pressed="true"]::after {
+  content: "";
+  grid-area: 1 / 1;
+  width: 4px;
+  height: 8px;
+  border: solid var(--surface);
+  border-width: 0 2px 2px 0;
+  transform: translateY(-1px) rotate(45deg);
+}
+
+.model-check[aria-pressed="false"]:not(:disabled) + .model-link .model-name,
+.model-check[aria-pressed="false"]:not(:disabled) + .model-link .line-key {
+  opacity: 0.5;
+}
+
+.model-name {
+  font-weight: 600;
+  min-width: 62px;
+}
+
+.model-badge {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--surface-2);
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+/* Feature icons: which models provide cloud base / freezing level */
+.feat {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  font-size: 12px;
+  line-height: 1;
+  flex: none;
+}
+
+.feat-cloud_base {
+  background: rgba(46, 160, 67, 0.18);
+  color: #2e7d32;
+}
+
+.feat-freezing_level_height {
+  background: rgba(37, 125, 224, 0.16);
+  color: #1b64be;
+}
+
+.sidebar-legend {
+  margin: 12px 4px 2px;
+  font-size: 12px;
+  line-height: 1.9;
+}
+
+@media (hover: none) {
+  .hover-hint {
+    display: none;
+  }
+}
+
+.chart-note {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+
+@media (prefers-color-scheme: dark) {
+  .feat-cloud_base {
+    color: #7ad98a;
+  }
+  .feat-freezing_level_height {
+    color: #84b9f3;
+  }
+}
+
+@media (max-width: 899px) {
+  .forecast-layout:not([hidden]) {
+    display: block;
+  }
+
+  /* Leave room so the bottom bar doesn't cover the last chart. */
+  .forecast-main {
+    padding-bottom: 56px;
+  }
+
+  .sidebar {
+    position: fixed;
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1002;
+    display: flex;
+    flex-direction: column-reverse; /* toggle bar at the bottom, drawer above it */
+  }
+
+  .sidebar-toggle {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 10px 14px;
+    border: 0;
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+    box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.12);
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .sidebar-keys {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .sidebar-toggle-caret {
+    transition: transform 0.15s;
+  }
+
+  .sidebar.open .sidebar-toggle-caret {
+    transform: rotate(180deg);
+  }
+
+  .sidebar-panel {
+    display: none;
+    max-height: 70vh;
+    border-radius: 12px 12px 0 0;
+    border-bottom: 0;
+    box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.2);
+  }
+
+  .sidebar.open .sidebar-panel {
+    display: block;
+  }
+
+  .model-link {
+    padding: 8px 6px 8px 2px; /* bigger touch targets */
+  }
+  .model-check {
+    width: 34px;
+    height: 34px;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Model detail page
+   --------------------------------------------------------------------------- */
+.brand-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.detail {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 12px;
+}
+
+.detail-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-bottom: 10px;
+}
+
+.detail-model h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 24px;
+}
+
+.detail-model h2 .line-key {
+  width: 26px;
+}
+
+.detail-agency {
+  font-size: 15px;
+  font-weight: 400;
+}
+
+.detail-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0 4px;
+}
+
+.detail-model p {
+  margin: 4px 0 0;
+  max-width: 70ch;
+}
+
+.detail-loc {
+  text-align: right;
+}
+
+.detail-loc-name {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.detail-controls {
+  margin: 6px 0 12px;
+}
+
+.detail-charts {
+  display: grid;
+  gap: 14px;
+}
+
+.detail-charts.loading {
+  opacity: 0.5;
+}
+
+.detail-group h3 {
+  font-size: 15px;
+  margin-bottom: 6px;
+}
+
+.pane-box {
+  position: relative;
+}
+
+.detail-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 6px;
+  padding-top: 6px;
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.legend-item:hover {
+  background: var(--accent-wash);
+}
+
+.legend-item[aria-pressed="false"] {
+  opacity: 0.4;
+  text-decoration: line-through;
+}
+
+/* Legend swatches mirror the mark: line, dashed line, filled area, bar, or dot. */
+.legend-swatch {
+  display: inline-block;
+  width: 16px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--c);
+  flex: none;
+}
+
+.legend-swatch[data-kind="dash"] {
+  background: repeating-linear-gradient(90deg, var(--c) 0 4px, transparent 4px 7px);
+}
+
+.legend-swatch[data-kind="area"] {
+  height: 10px;
+  border-radius: 2px;
+  border-top: 2px solid var(--c);
+  background: color-mix(in srgb, var(--c) 35%, transparent);
+}
+
+.legend-swatch[data-kind="bar"] {
+  width: 10px;
+  height: 10px;
+}
+
+.legend-swatch[data-kind="dot"] {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: none;
+  border: 2px solid var(--c);
+}
+
+@media (max-width: 600px) {
+  .detail-loc {
+    text-align: left;
+  }
+  .detail-model h2 {
+    font-size: 20px;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Footer
+   --------------------------------------------------------------------------- */
+.footer {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 16px 12px 32px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+/* Narrower screens: the presets panel spans the top bar instead of hanging off the button,
+   so it can't run off either edge wherever the button wraps to. */
+@media (max-width: 900px) {
+  .menu {
+    position: static;
+  }
+  .menu-panel {
+    left: auto;
+    right: 12px;
+    width: min(360px, calc(100vw - 24px));
+    top: calc(100% - 4px);
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Small screens
+   --------------------------------------------------------------------------- */
+@media (max-width: 600px) {
+  .brand {
+    width: 100%;
+  }
+  .search {
+    flex-basis: 100%;
+    max-width: none;
+  }
+  .units {
+    margin-left: 0;
+  }
+
+  .loc-header {
+    flex-direction: column;
+  }
+  .chart-box {
+    height: 200px;
+  }
+  .chart-box.chart-sub {
+    height: 130px;
+  }
+}
