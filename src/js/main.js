@@ -49,6 +49,7 @@ const el = {
   importPresets: $('import-presets'),
   importFile: /** @type {HTMLInputElement} */ ($('import-file')),
   mapsLink: /** @type {HTMLAnchorElement} */ ($('maps-link')),
+  ensLink: /** @type {HTMLAnchorElement} */ ($('ens-link')),
 };
 
 /** @type {Location | null} */
@@ -69,6 +70,7 @@ function selectLocation(loc, opts = {}) {
   setMarker(current.lat, current.lon, opts.pan !== false);
   writeUrl(current, !!current.name);
   el.mapsLink.search = location.search; // open the map page at this location
+  el.ensLink.search = location.search; // and the ensemble page
   saveSettings({ lastLocation: current });
   el.prompt.hidden = true;
   el.content.hidden = false;

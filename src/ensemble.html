@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Ensembles · Point Forecast</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='%23257de0'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand brand-link" href="./">Point Forecast</a>
+    <a id="compare-link" class="btn" href="./">← Compare all models</a>
+    <div id="units-control" class="units"></div>
+  </header>
+
+  <main class="detail">
+    <div class="detail-head">
+      <div class="detail-model">
+        <h2 id="ens-title">Ensembles</h2>
+        <p id="ens-facts" class="detail-facts"></p>
+        <p id="ens-about" class="muted"></p>
+      </div>
+      <div class="detail-loc">
+        <div id="loc-name" class="detail-loc-name"></div>
+        <div id="loc-meta" class="muted small-text"></div>
+      </div>
+    </div>
+
+    <div class="detail-controls">
+      <div id="ens-control"></div>
+      <div id="range-control"></div>
+    </div>
+    <p class="muted small-text ens-explain">
+      Shading shows how the ensemble's runs spread out: the darker band holds the middle half of the runs (25–75%),
+      the lighter band all of them (min–max). The dotted line is the median and the solid line is the control run.
+      A wide spread means low confidence.
+    </p>
+
+    <div id="status" class="status" role="status" hidden></div>
+
+    <div id="ens-charts" class="detail-charts"></div>
+  </main>
+
+  <footer class="footer">
+    <p>
+      Weather data by <a href="https://open-meteo.com/">Open-Meteo.com</a>
+      (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), from models by
+      Environment and Climate Change Canada, NOAA, and ECMWF.
+      Raw model output, not an official forecast.
+    </p>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.2/dist/chart.umd.min.js"
+          integrity="sha384-wFIO1nJgUOP2XDesMi2Xqyej8+jLnzOfBrJbdvz7Pp+UI88xOiL08fKFupi2KqR0" crossorigin="anonymous"></script>
+  <script type="module" src="js/ensemble.js"></script>
+</body>
+</html>

@@ -125,6 +125,47 @@ export const DETAIL_VARS = [
 ];
 
 /** Range selector options, in days. */
+/**
+ * @typedef {Object} EnsembleDef
+ * @property {string} id       Open-Meteo Ensemble API model ID
+ * @property {string} label
+ * @property {string} agency
+ * @property {number} members  Including the control run
+ * @property {string} range    Forecast length, short form
+ * @property {string} res      Grid spacing, short form
+ * @property {string} about    Plain-English description
+ */
+
+/**
+ * Ensembles on the ensemble page. IDs, member counts and variables verified live 2026-11-30.
+ * Not used: ncep_rrfs_conus_ensemble (accepted but all nulls everywhere); ncep_gefs025 ends at ~10 days
+ * (ncep_gefs_seamless continues with the 0.5° run to 16 days). Open-Meteo has no REPS.
+ * @type {EnsembleDef[]}
+ */
+export const ENSEMBLES = [
+  {
+    id: 'gem_global_ensemble', label: 'GEPS', agency: 'ECCC', members: 21, range: '16d', res: '25km',
+    about: "Environment Canada's global ensemble: a control run plus 20 runs with slightly different starting conditions. Updated every 12 hours.",
+  },
+  {
+    id: 'ncep_gefs_seamless', label: 'GEFS', agency: 'NOAA', members: 31, range: '16d', res: '25–50km',
+    about: "NOAA's global ensemble: a control run plus 30 perturbed runs (0.25° for 10 days, then 0.5°). Updated every 6 hours.",
+  },
+  {
+    id: 'ecmwf_ifs025_ensemble', label: 'ECMWF ENS', agency: 'ECMWF', members: 51, range: '15d', res: '25km',
+    about: "ECMWF's ensemble: a control run plus 50 perturbed runs. Updated every 6 hours.",
+  },
+];
+
+/**
+ * Ensemble page variables. Missing ones are skipped per ensemble: GEPS has no gusts, and only GEFS has
+ * freezing level.
+ */
+export const ENSEMBLE_VARS = [
+  'temperature_2m', 'dew_point_2m', 'precipitation', 'snowfall', 'wind_speed_10m', 'wind_gusts_10m',
+  'cloud_cover', 'pressure_msl', 'freezing_level_height',
+];
+
 export const RANGES = [2, 5, 10];
 
 /** Days requested from the API (one extra so 10 full days remain after trimming past hours). */

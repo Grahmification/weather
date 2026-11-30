@@ -164,6 +164,12 @@ Built as a **separate page**, `maps.html` (user decision), linked from a "Maps" 
 
 ### Phase 3: ensembles
 - Open-Meteo Ensemble API: GEPS (and possibly GEFS / ECMWF ENS / RRFS ensemble; SREF is retired) spread charts for temperature and precipitation (median + percentile bands).
+- **Built (2026-11-30): a dedicated `ensemble.html` page.** It opens in a new tab from the comparison sidebar.
+  - **Layout:** SpotWX GEPS-page style, one card per variable, each showing control, median, 25–75% and min–max.
+  - **Picker:** GEPS / GEFS / ECMWF ENS.
+  - **No deterministic model lines.**
+  - **History:** a first version put ensemble bands on the detail page behind the model's line. Deterministic models (especially HRDPS/RDPS vs GEPS) often sat outside the bands because of resolution and physics differences, so the user chose a separate page.
+  - **Not available:** the RRFS ensemble is all nulls on Open-Meteo, and REPS isn't there.
 
 ### Phase 4: publish
 - ~~`git init`~~ done (local repo: `main` + `dev`). Create the GitHub repo and push.

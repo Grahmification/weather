@@ -162,8 +162,9 @@ export function timeScale(lo, hi, opts = {}) {
     offset: !!opts.offset,
     afterBuildTicks: (/** @type {any} */ scale) => {
       const pxPerHour = Math.max(100, scale.chart.width - 60) / Math.max(1, (hi - lo) / HOUR);
-      const steps = [1, 2, 3, 6, 12, 24];
-      const major = steps.find((h) => h * pxPerHour >= 44) || 24;
+      // Multi-day steps keep labels at midnight when a day is too narrow (e.g. 16 days on a phone).
+      const steps = [1, 2, 3, 6, 12, 24, 48, 72, 96];
+      const major = steps.find((h) => h * pxPerHour >= 44) || 96;
       const minor = steps.find((h) => major % h === 0 && h * pxPerHour >= 7) || major;
       const ticks = [];
       for (let t = Math.ceil(lo / (minor * HOUR)) * minor * HOUR; t <= hi; t += minor * HOUR) {

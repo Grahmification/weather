@@ -1,10 +1,11 @@
 // @ts-check
 // Open-Meteo forecast + geocoding requests and response parsing.
 
-import { MODELS, HOURLY_VARS, DETAIL_VARS, FORECAST_DAYS, CACHE_MS } from './config.js';
+import { MODELS, HOURLY_VARS, DETAIL_VARS, ENSEMBLE_VARS, FORECAST_DAYS, CACHE_MS } from './config.js';
 import { nowLocalHour } from './format.js';
 
 const FORECAST_URL = 'https://api.open-meteo.com/v1/forecast';
+const ENSEMBLE_URL = 'https://ensemble-api.open-meteo.com/v1/ensemble';
 const GEOCODE_URL = 'https://geocoding-api.open-meteo.com/v1/search';
 
 /**
@@ -77,11 +78,12 @@ export async function fetchForecast(lat, lon, units) {
 /**
  * GET the forecast endpoint and return JSON, turning failures into readable ApiErrors.
  * @param {URLSearchParams} params
+ * @param {string} [base] Endpoint (forecast by default)
  */
-async function requestJson(params) {
+async function requestJson(params, base = FORECAST_URL) {
   let res;
   try {
-    res = await fetch(`${FORECAST_URL}?${params}`);
+    res = await fetch(`${base}?${params}`);
   } catch {
     throw new ApiError('Could not reach Open-Meteo. Check your internet connection.');
   }
@@ -187,6 +189,75 @@ export async function fetchModelDetail(lat, lon, modelId, units) {
     units: units_,
   };
   detailCache.set(key, { at: Date.now(), data });
+  return data;
+}
+
+/**
+ * @typedef {Object} EnsembleData
+ * @property {number} elevation
+ * @property {string} tzAbbr
+ * @property {string[]} times                            Local wall-clock hours from the current hour
+ * @property {Record<string, (number | null)[][]>} members  variable -> one array per member (control first)
+ * @property {Record<string, string>} units
+ */
+
+/** @type {Map<string, { at: number, data: EnsembleData }>} */
+const ensembleCache = new Map();
+
+/**
+ * All members of one ensemble for a point (Open-Meteo Ensemble API).
+ * Keys come back as `temperature_2m` (control) and `temperature_2m_member01`… for a single model.
+ * @param {number} lat
+ * @param {number} lon
+ * @param {string} ensembleId
+ * @param {Units} units
+ * @returns {Promise<EnsembleData>}
+ */
+export async function fetchEnsemble(lat, lon, ensembleId, units) {
+  const key = `${ensembleId},${lat.toFixed(3)},${lon.toFixed(3)},${units}`;
+  const hit = ensembleCache.get(key);
+  if (hit && Date.now() - hit.at < CACHE_MS) return hit.data;
+
+  const params = new URLSearchParams({
+    latitude: lat.toFixed(4),
+    longitude: lon.toFixed(4),
+    hourly: ENSEMBLE_VARS.join(','),
+    models: ensembleId,
+    forecast_days: '16',
+    timezone: 'auto',
+  });
+  applyUnits(params, units);
+  const json = await requestJson(params, ENSEMBLE_URL);
+
+  const hourly = json.hourly || {};
+  /** @type {string[]} */
+  const allTimes = hourly.time || [];
+  const now = nowLocalHour(json.utc_offset_seconds || 0);
+  let start = allTimes.findIndex((t) => t >= now);
+  if (start < 0) start = allTimes.length;
+
+  /** @type {EnsembleData['members']} */
+  const members = {};
+  /** @type {Record<string, string>} */
+  const units_ = {};
+  for (const v of ENSEMBLE_VARS) {
+    const keys = Object.keys(hourly).filter((k) => k === v || k.startsWith(`${v}_member`));
+    const arrs = keys.map((k) => /** @type {(number | null)[]} */ (hourly[k]).slice(start)).filter((a) => a.some((x) => x !== null));
+    if (!arrs.length) continue;
+    members[v] = arrs;
+    const u = (json.hourly_units || {})[v];
+    if (u && u !== 'undefined') units_[v] = UNIT_LABELS[u] || u;
+  }
+  if (!members.temperature_2m) throw new ApiError('This ensemble has no data at this location.', { retryable: false });
+
+  const data = {
+    elevation: json.elevation,
+    tzAbbr: json.timezone_abbreviation,
+    times: allTimes.slice(start),
+    members,
+    units: units_,
+  };
+  ensembleCache.set(key, { at: Date.now(), data });
   return data;
 }
 

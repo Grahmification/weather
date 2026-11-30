@@ -881,7 +881,22 @@ a.model-link:hover .model-name {
 }
 
 .detail-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
   margin: 6px 0 12px;
+}
+
+/* Ensemble page: explanation of the bands under the controls. */
+.ens-explain {
+  max-width: 80ch;
+  margin: -4px 0 12px;
+}
+
+/* Sidebar button to the ensemble page. */
+.ens-link {
+  display: flex;
+  justify-content: center;
 }
 
 .detail-charts {

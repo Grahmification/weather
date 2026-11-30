@@ -1,7 +1,7 @@
 // @ts-check
 // Persisted user settings (localStorage).
 
-import { RANGES, MODELS } from './config.js';
+import { RANGES, MODELS, ENSEMBLES } from './config.js';
 
 const KEY = 'wx.settings';
 
@@ -18,6 +18,8 @@ const KEY = 'wx.settings';
  * @property {string[]} hiddenModels
  * @property {string[]} defaultsApplied Models whose `defaultHidden` has been applied once
  * @property {string} detailRange   Detail page: '2' | '5' | '10' | 'all'
+ * @property {string} ensemble      Ensemble page: last ensemble ID shown
+ * @property {string} ensembleRange Ensemble page: '2' | '5' | '10' | 'all'
  * @property {Location | null} lastLocation
  * @property {string} mapLayer      Map page fill layer key, or 'none'
  * @property {boolean} mapWind      Map page wind arrows
@@ -32,6 +34,8 @@ const DEFAULTS = {
   hiddenModels: [],
   defaultsApplied: [],
   detailRange: 'all',
+  ensemble: 'gem_global_ensemble',
+  ensembleRange: 'all',
   lastLocation: null,
   mapLayer: 'radar-rain',
   mapWind: false,
@@ -59,6 +63,8 @@ function load() {
     s.mapWind = !!s.mapWind;
     if (!(s.mapOpacity >= 0.2 && s.mapOpacity <= 1)) s.mapOpacity = DEFAULTS.mapOpacity;
     if (s.detailRange !== 'all' && !RANGES.map(String).includes(s.detailRange)) s.detailRange = 'all';
+    if (!ENSEMBLES.some((e) => e.id === s.ensemble)) s.ensemble = DEFAULTS.ensemble;
+    if (s.ensembleRange !== 'all' && !RANGES.map(String).includes(s.ensembleRange)) s.ensembleRange = 'all';
     return s;
   } catch {
     return { ...DEFAULTS, hiddenModels: MODELS.filter((m) => m.defaultHidden).map((m) => m.id) };
