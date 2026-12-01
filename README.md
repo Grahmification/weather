@@ -1,4 +1,4 @@
-# Point Forecast
+# Weather Forecast
 
 A static, SpotWX-style multi-model weather site. Click the map, search for a place, or use your location to compare forecasts from HRDPS, RDPS, GDPS, RRFS, HRRR, GFS and ECMWF side by side.
 
