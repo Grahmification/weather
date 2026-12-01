@@ -1424,6 +1424,27 @@ a.model-link:hover .model-name {
   box-shadow: 0 0 0 1px var(--accent), 0 1px 3px rgba(0, 0, 0, 0.3);
 }
 
+/* Radar selected: hatch the forecast zone (radar shading, then an opaque mask under it, then stripes). */
+.radar-only .time-slider::-webkit-slider-runnable-track {
+  background:
+    linear-gradient(to right, var(--radar-zone) 0 var(--zone), transparent var(--zone)),
+    linear-gradient(to right, var(--surface) 0 var(--zone), transparent var(--zone)),
+    repeating-linear-gradient(-45deg, var(--grid) 0 3px, transparent 3px 6px);
+}
+
+.radar-only .time-slider::-moz-range-track {
+  background:
+    linear-gradient(to right, var(--radar-zone) 0 var(--zone), transparent var(--zone)),
+    linear-gradient(to right, var(--surface) 0 var(--zone), transparent var(--zone)),
+    repeating-linear-gradient(-45deg, var(--grid) 0 3px, transparent 3px 6px);
+}
+
+.tick.off,
+.tick-label.off,
+.zone-label.off {
+  opacity: 0.35;
+}
+
 .time-slider:disabled {
   cursor: default;
   opacity: 0.6;

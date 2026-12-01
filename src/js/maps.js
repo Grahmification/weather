@@ -201,6 +201,13 @@ function latestRadarIndex() {
   return i === -1 ? steps.length - 1 : Math.max(0, i - 1);
 }
 
+/** Last step the user can move to: radar stops at its last frame, model layers use the whole timeline. */
+function lastAllowedIndex() {
+  const radar = layerTimes.get(RADAR_TIMES)?.times || [];
+  if (fillDef && !fillDef.hourly && radar.length) return steps.indexOf(radar[radar.length - 1]);
+  return steps.length - 1;
+}
+
 async function refresh() {
   const t = steps[idx];
   const wasLatest = idx === latestRadarIndex();
@@ -212,7 +219,7 @@ async function refresh() {
   syncRefTimes();
   steps = buildSteps();
   if (wasLatest && !playing) idx = latestRadarIndex();
-  else idx = nearestIndex(t);
+  else idx = Math.min(nearestIndex(t), lastAllowedIndex());
   renderAll();
 }
 
@@ -315,7 +322,7 @@ function renderTimebar() {
   el.slider.disabled = steps.length < 2;
   renderScale();
   el.back.disabled = idx <= 0;
-  el.fwd.disabled = idx >= steps.length - 1;
+  el.fwd.disabled = idx >= lastAllowedIndex();
 
   if (t === undefined) {
     el.timeMain.textContent = 'No map times available';
@@ -371,12 +378,15 @@ function renderScale() {
   const radar = layerTimes.get(RADAR_TIMES)?.times || [];
   const radarEnd = radar.length ? radar[radar.length - 1] : -Infinity;
   const max = Math.max(1, steps.length - 1);
+  // With a radar layer the forecast zone is off limits: greyed out, and goTo() stops at radarEnd.
+  const locked = lastAllowedIndex() < steps.length - 1;
+  el.track.classList.toggle('radar-only', locked);
   // Radar zone shading on the track (fraction of the index range).
   const pf = radar.length ? steps.indexOf(radarEnd) / max : 0;
   el.slider.style.setProperty('--pf', String(pf));
   renderNow(width);
 
-  const key = `${width}|${steps.length}|${steps[0]}|${steps[steps.length - 1]}|${radarEnd}`;
+  const key = `${width}|${steps.length}|${steps[0]}|${steps[steps.length - 1]}|${radarEnd}|${locked}`;
   if (key === scaleKey || !steps.length || !width) return;
   scaleKey = key;
 
@@ -396,7 +406,8 @@ function renderScale() {
     const midnight = d.getHours() === 0 && d.getMinutes() === 0;
     const k = t <= radarEnd ? radarEvery : forecastEvery;
     const tick = document.createElement('span');
-    tick.className = midnight ? 'tick day' : 'tick';
+    const off = locked && t > radarEnd ? ' off' : '';
+    tick.className = (midnight ? 'tick day' : 'tick') + off;
     tick.style.left = `${x}px`;
     ticks.append(tick);
     if (!midnight && d.getHours() % k !== 0) continue;
@@ -405,7 +416,7 @@ function renderScale() {
     if (x - w / 2 < lastRight + 4 || x + w / 2 > width + 2) continue;
     tick.classList.add('major');
     const label = document.createElement('span');
-    label.className = midnight ? 'tick-label day' : 'tick-label';
+    label.className = (midnight ? 'tick-label day' : 'tick-label') + off;
     label.style.left = `${Math.max(w / 2, x)}px`;
     label.textContent = text;
     ticks.append(label);
@@ -423,8 +434,9 @@ function renderScale() {
     zones.append(r);
   }
   const f = document.createElement('span');
-  f.className = 'zone-label end';
+  f.className = locked ? 'zone-label end off' : 'zone-label end';
   f.textContent = 'Forecast';
+  if (locked) f.title = 'Radar has no forecast. Pick a model layer to see forecast hours.';
   zones.append(f);
   const now = document.createElement('span');
   now.id = 'now-label';
@@ -692,7 +704,7 @@ function jumpToNow() {
 /** @param {number} i */
 function goTo(i) {
   setPlaying(false);
-  idx = Math.max(0, Math.min(steps.length - 1, i));
+  idx = Math.max(0, Math.min(lastAllowedIndex(), i));
   renderAll();
 }
 
