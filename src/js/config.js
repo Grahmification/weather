@@ -11,7 +11,7 @@
  *   rotated: rotated lat/lon grid; `pole` is the grid's north pole (lat, lon), spacing in rotated degrees.
  *   lambert: Lambert conformal conic, tangent at `lat1`, central meridian `lon0`, spacing in metres.
  *   Parameters come from each dataset's meta.json `crs_wkt`; spacings were measured from the API's
- *   cell centres (2026-11-30). Notes: model-grids.md.
+ *   cell centres (2026-11-30). Notes: docs/model-grids.md.
  *
  * @typedef {Object} ModelDef
  * @property {string} id      Open-Meteo model ID

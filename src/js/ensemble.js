@@ -64,7 +64,7 @@ function renderHeader() {
   if (!point) return;
   renderPlace(point, data);
   /** @type {HTMLAnchorElement} */ ($('compare-link')).href = pageHref('./', point);
-  document.title = `${def.label} · ${point.name || fmtCoords(point.lat, point.lon)} · Point Forecast`;
+  document.title = `${def.label} · ${point.name || fmtCoords(point.lat, point.lon)} · Weather Forecast`;
 }
 
 function renderRange() {
