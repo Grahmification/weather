@@ -151,6 +151,21 @@ export function renderPlace(loc, data) {
 }
 
 /**
+ * (?)/(i) tip: hover and focus open it via CSS; a tap on the button toggles it for touch screens,
+ * and a tap elsewhere or Escape closes it.
+ * @param {HTMLElement} tip The .info-tip element
+ */
+export function initInfoTip(tip) {
+  tip.querySelector('button')?.addEventListener('click', () => tip.classList.toggle('open'));
+  document.addEventListener('click', (e) => {
+    if (!e.composedPath().includes(tip)) tip.classList.remove('open');
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') tip.classList.remove('open');
+  });
+}
+
+/**
  * Link to a page of the site at a location, e.g. pageHref('model.html', loc, { model: 'gfs_global' }).
  * @param {string} page './' for the comparison page
  * @param {{ lat: number, lon: number, name?: string }} loc

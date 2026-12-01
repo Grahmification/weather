@@ -6,12 +6,12 @@
 import { MODELS, TIER_LABELS, FEATURES } from './config.js';
 import { fetchModelDetail, fetchRunInfo } from './api.js';
 import { settings } from './settings.js';
-import { toMs, fmtCoords, fmtClock, fmtDateTime, fmtAge, num } from './format.js';
+import { toMs, fmtCoords, fmtDateTime, fmtAge, num } from './format.js';
 import { cssVar, dotStyle } from './chartkit.js';
 import { lineKey } from './charts.js';
 import { addGroup } from './panes.js';
 import { locationFromUrl } from './location.js';
-import { $, badge, setStatus, renderUnits, renderRangeAll, rangeHours, renderPlace, pageHref, latestRequest } from './page.js';
+import { $, badge, setStatus, renderUnits, renderRangeAll, rangeHours, renderPlace, pageHref, latestRequest, initInfoTip } from './page.js';
 import { points, wxColor as col, accumulate, unitFor } from './series.js';
 import { runState, localMs, fmtRunStart } from './runinfo.js';
 
@@ -67,9 +67,8 @@ function renderRange() {
 }
 
 /**
- * "Model run: Sun Nov 29, 4pm · 7 h ago · published 3 h ago", in the location's time zone like the
- * charts (the header already names the zone). The tooltip adds the zone and UTC cycle.
- * Flags a run that's well overdue.
+ * "Model run 7 h ago · published 3 h ago", flagging a run that's well overdue. The (i) tip gives the
+ * exact times in the location's time zone (like the charts) and explains run vs published.
  */
 function renderRun() {
   const el = $('model-run');
@@ -80,20 +79,32 @@ function renderRun() {
   const r = runInfo;
   const { now, stale } = runState(r);
   const tz = detail.tzAbbr;
-  const start = fmtRunStart(r, detail.utcOffset, tz);
-  const local = fmtDateTime(localMs(r.init, detail.utcOffset));
-  el.replaceChildren(`Model run: ${local} · ${fmtAge(now - r.init)} ago · published ${fmtAge(now - r.available)} ago`);
+  const text = $('model-run-text');
+  text.replaceChildren(`Model run ${fmtAge(now - r.init)} ago · published ${fmtAge(now - r.available)} ago`);
   if (stale) {
     const warn = document.createElement('span');
     warn.className = 'run-stale';
     warn.textContent = ' · may be out of date';
-    el.append(warn);
+    text.append(warn);
   }
-  el.title = [
-    `${model.label} run started ${start}.`,
-    `Open-Meteo finished publishing it at ${fmtClock(localMs(r.available, detail.utcOffset))} ${tz}.`,
-    `New runs every ${Math.round(r.interval / 3600)} h.`,
-  ].join('\n');
+  /** @param {string} label @param {string} value */
+  const row = (label, value) => {
+    const p = document.createElement('p');
+    const b = document.createElement('strong');
+    b.textContent = label;
+    p.append(b, ` ${value}`);
+    return p;
+  };
+  const why = document.createElement('p');
+  why.textContent =
+    "The run time is when the model's forecast starts, from the weather observed at that hour. " +
+    "Running the model and processing its output takes a few hours, so it's published later. " +
+    `${model.label} starts a new run every ${Math.round(r.interval / 3600)} h.`;
+  $('run-info-text').replaceChildren(
+    row('Run started:', fmtRunStart(r, detail.utcOffset, tz)),
+    row('Published:', `${fmtDateTime(localMs(r.available, detail.utcOffset))} ${tz}`),
+    why,
+  );
   el.hidden = false;
 }
 
@@ -510,6 +521,7 @@ function init() {
     return;
   }
   renderHeader();
+  initInfoTip($('run-info'));
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => renderCharts());
   setInterval(renderRun, 60 * 1000); // keep "x h ago" current on a page left open
   load();
