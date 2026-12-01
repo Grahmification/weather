@@ -7,6 +7,7 @@ import { fmtCoords } from './format.js';
 import { settings, saveSettings } from './settings.js';
 import { locationFromUrl, initSearch } from './location.js';
 import { $, pageHref } from './page.js';
+import { addRecenterButton } from './map.js';
 import {
   FILL_LAYERS,
   WIND_LAYER,
@@ -76,8 +77,13 @@ let fillDef = FILL_LAYERS.find((d) => d.key === settings.mapLayer) || (settings.
 // Map
 
 const map = L.map('wxmap', { worldCopyJump: true, zoomSnap: 0.5 });
-if (point) map.setView([point.lat, point.lon], 7);
-else map.setView(DEFAULT_VIEW.center, DEFAULT_VIEW.zoom + 1);
+/** Start view, and where the recenter button goes back to. */
+const homeView = () =>
+  point
+    ? { center: /** @type {[number, number]} */ ([point.lat, point.lon]), zoom: 7 }
+    : { center: DEFAULT_VIEW.center, zoom: DEFAULT_VIEW.zoom + 1 };
+map.setView(homeView().center, homeView().zoom);
+addRecenterButton(map, homeView);
 
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
   maxZoom: 18,

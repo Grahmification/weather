@@ -27,6 +27,45 @@ export function initMap(elementId, onClick) {
     const { lat, lng } = e.latlng.wrap();
     onClick(lat, lng);
   });
+
+  addRecenterButton(map, () =>
+    marker
+      ? { center: [marker.getLatLng().lat, marker.getLatLng().lng], zoom: LOCATION_ZOOM }
+      : { center: DEFAULT_VIEW.center, zoom: DEFAULT_VIEW.zoom });
+}
+
+const RECENTER_ICON =
+  '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" ' +
+  'stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="4.5"/>' +
+  '<path d="M8 1v2.5M8 12.5V15M1 8h2.5M12.5 8H15"/><circle cx="8" cy="8" r="1.2" fill="currentColor" stroke="none"/></svg>';
+
+/**
+ * Small icon button under the zoom buttons that returns the map to its home view.
+ * Call after the map is created so it stacks below the zoom control.
+ * @param {any} target Leaflet map
+ * @param {() => { center: [number, number], zoom: number }} getHome
+ */
+export function addRecenterButton(target, getHome) {
+  const Control = L.Control.extend({
+    options: { position: 'topleft' },
+    onAdd() {
+      const bar = L.DomUtil.create('div', 'leaflet-bar recenter-control');
+      const btn = L.DomUtil.create('a', 'recenter-btn', bar);
+      btn.href = '#';
+      btn.setAttribute('role', 'button');
+      btn.title = 'Recenter map';
+      btn.setAttribute('aria-label', 'Recenter map');
+      btn.innerHTML = RECENTER_ICON;
+      L.DomEvent.disableClickPropagation(bar);
+      L.DomEvent.on(btn, 'click', (/** @type {Event} */ e) => {
+        L.DomEvent.preventDefault(e);
+        const { center, zoom } = getHome();
+        target.setView(center, zoom);
+      });
+      return bar;
+    },
+  });
+  new Control().addTo(target);
 }
 
 /**

@@ -506,6 +506,14 @@ a.btn {
   z-index: 0;
 }
 
+/* Recenter button under the zoom buttons; sized like Leaflet's own bar buttons. */
+.leaflet-bar a.recenter-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #333;
+}
+
 /* Comparison map: "Grid cells" checkbox (Leaflet control). */
 .map-toggle {
   display: flex;
