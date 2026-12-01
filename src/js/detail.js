@@ -492,8 +492,8 @@ function renderCharts() {
             $extra: (/** @type {number} */ i) => (dirs && dirs[i] !== null ? ` from ${Math.round(dirs[i] ?? 0)}°` : ''),
           }),
           line('Gusts', V('wind_gusts_10m'), col('gust'), wUnit, { showLine: false, pointRadius: dot.r + 0.75, $decimals: 0, $kind: 'dot' }),
-          line(levelLabel('925hPa', ' wind'), V('wind_speed_925hPa'), col('upper1'), wUnit, { borderWidth: 1.5, borderDash: [6, 4], pointRadius: 0, $decimals: 0, $short: '925 hPa wind', $extra: levelExtra('925hPa') }),
-          line(levelLabel('850hPa', ' wind'), V('wind_speed_850hPa'), col('upper2'), wUnit, { borderWidth: 1.5, borderDash: [2, 3], pointRadius: 0, $decimals: 0, $short: '850 hPa wind', $extra: levelExtra('850hPa') }),
+          line(levelLabel('925hPa', ' wind'), V('wind_speed_925hPa'), col('upper1'), wUnit, { borderWidth: 1.5, borderDash: [6, 4], pointRadius: 0, hidden: true, $decimals: 0, $short: '925 hPa wind', $extra: levelExtra('925hPa') }),
+          line(levelLabel('850hPa', ' wind'), V('wind_speed_850hPa'), col('upper2'), wUnit, { borderWidth: 1.5, borderDash: [2, 3], pointRadius: 0, hidden: true, $decimals: 0, $short: '850 hPa wind', $extra: levelExtra('850hPa') }),
         ]),
       },
       {
