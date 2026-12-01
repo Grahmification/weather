@@ -2,8 +2,8 @@
 // App entry point: wires the map, location sources, presets, settings, and charts.
 
 import { MODELS, MODEL_FILTERS, RANGES, TIER_LABELS, FEATURES } from './config.js';
-import { fetchForecast, fetchGridCell } from './api.js';
-import { fmtCoords } from './format.js';
+import { fetchForecast, fetchGridCell, fetchRunInfo } from './api.js';
+import { fmtCoords, fmtAge, fmtAgeShort, fmtDateTime, fmtClock } from './format.js';
 import { settings, saveSettings } from './settings.js';
 import { initMap, setMarker, setGridCells, addGridCellToggle } from './map.js';
 import { locationFromUrl, writeUrl, getBrowserLocation, initSearch } from './location.js';
@@ -272,6 +272,10 @@ function renderControls() {
       const badge = document.createElement('span');
       badge.className = 'model-badge';
       badge.textContent = data ? `${m.range}/${m.res}` : 'no data here';
+      if (data) {
+        badge.dataset.model = m.id;
+        badge.append(runIndicator());
+      }
       link.append(lineKey(m), name, badge);
 
       const features = data ? FEATURES.filter((f) => data[f.variable]) : [];
@@ -315,6 +319,107 @@ function renderControls() {
     }
     el.modelList.append(group);
   }
+  paintRuns();
+}
+
+// ---------------------------------------------------------------------------
+// Model run age (sidebar badges)
+
+/** @type {Map<string, import('./api.js').RunInfo>} Latest run per model ID */
+const runs = new Map();
+const RING_R = 4;
+
+/** Fetch every model's latest run (cached 10 min in api.js), then repaint the badges. */
+function refreshRuns() {
+  for (const m of MODELS) {
+    fetchRunInfo(m.meta).then((r) => {
+      if (!r) return;
+      runs.set(m.id, r);
+      paintRuns();
+    });
+  }
+}
+
+/**
+ * Run state from the latest run's times.
+ * fill: how far we are from this run's publication to the next one's (0–1).
+ * Overdue: the next run is over an hour late. Stale: the detail page's "may be out of date" rule.
+ * @param {import('./api.js').RunInfo} r
+ */
+function runState(r) {
+  const now = Date.now() / 1000;
+  const sincePublished = now - r.available;
+  const stale = now - r.init > 2 * r.interval + 6 * 3600;
+  const overdue = !stale && sincePublished > r.interval + 3600;
+  return { now, fill: Math.min(1, Math.max(0, sincePublished / r.interval)), overdue, stale };
+}
+
+/** Placeholder ring + age inside a badge; paintRuns() fills them in once the run is known. */
+function runIndicator() {
+  const wrap = document.createElement('span');
+  wrap.className = 'run-age';
+  wrap.hidden = true;
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 12 12');
+  svg.setAttribute('class', 'run-ring');
+  svg.setAttribute('aria-hidden', 'true');
+  for (const cls of ['run-ring-track', 'run-ring-fill']) {
+    const c = document.createElementNS(ns, 'circle');
+    c.setAttribute('cx', '6');
+    c.setAttribute('cy', '6');
+    c.setAttribute('r', String(RING_R));
+    c.setAttribute('class', cls);
+    c.setAttribute('pathLength', '100');
+    svg.append(c);
+  }
+  const text = document.createElement('span');
+  wrap.append(svg, text);
+  return wrap;
+}
+
+/** Update every badge's ring and age from `runs` (also keeps "x h" current on an open page). */
+function paintRuns() {
+  for (const badge of el.modelList.querySelectorAll('.model-badge[data-model]')) {
+    const id = /** @type {HTMLElement} */ (badge).dataset.model || '';
+    const r = runs.get(id);
+    const wrap = /** @type {HTMLElement | null} */ (badge.querySelector('.run-age'));
+    if (!r || !wrap) continue;
+    const s = runState(r);
+    wrap.hidden = false;
+    wrap.classList.toggle('overdue', s.overdue);
+    wrap.classList.toggle('stale', s.stale);
+    const fill = /** @type {SVGElement} */ (wrap.querySelector('.run-ring-fill'));
+    fill.setAttribute('stroke-dasharray', `${(s.fill * 100).toFixed(1)} 100`);
+    /** @type {HTMLElement} */ (wrap.lastElementChild).textContent = fmtAgeShort(s.now - r.init);
+    const m = MODELS.find((x) => x.id === id);
+    if (m) wrap.title = runText(m);
+  }
+}
+
+/**
+ * Hover text for a model's run, in the location's time zone like the charts.
+ * @param {import('./config.js').ModelDef} m
+ */
+function runText(m) {
+  const r = runs.get(m.id);
+  if (!r) return '';
+  const s = runState(r);
+  const off = forecast ? forecast.utcOffset : 0;
+  const tz = forecast ? forecast.tzAbbr : 'UTC';
+  /** @param {number} t */
+  const local = (t) => (t + off) * 1000;
+  const utcHour = String(new Date(r.init * 1000).getUTCHours()).padStart(2, '0');
+  const next = r.available + r.interval - s.now;
+  return [
+    `Model run: ${fmtDateTime(local(r.init))} ${tz} (${utcHour} UTC), ${fmtAge(s.now - r.init)} ago.`,
+    `Published ${fmtClock(local(r.available))} ${tz} (${fmtAge(s.now - r.available)} ago). New runs every ${Math.round(r.interval / 3600)} h.`,
+    s.stale
+      ? 'May be out of date: no newer run for a long time.'
+      : next >= 0
+        ? `Next run expected in about ${fmtAge(next)}.`
+        : `Next run is ${fmtAge(-next)} later than usual.`,
+  ].join('\n');
 }
 
 /**
@@ -526,6 +631,13 @@ function init() {
 
   // Re-render charts with the new palette when the OS theme changes.
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => render());
+
+  // Model run ages: fetch now, then refresh each minute (requests are cached for 10 minutes).
+  refreshRuns();
+  setInterval(() => {
+    refreshRuns();
+    paintRuns();
+  }, 60 * 1000);
 
   const start = locationFromUrl() || getDefaultPreset() || settings.lastLocation;
   if (start) selectLocation({ lat: start.lat, lon: start.lon, name: start.name || '' });

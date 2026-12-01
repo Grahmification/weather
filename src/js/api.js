@@ -18,6 +18,7 @@ const GEOCODE_URL = 'https://geocoding-api.open-meteo.com/v1/search';
  * @property {number} elevation      Metres
  * @property {string} timezone       e.g. "America/Vancouver"
  * @property {string} tzAbbr         e.g. "PST"
+ * @property {number} utcOffset      Seconds east of UTC
  * @property {string[]} times        Local wall-clock hour strings, starting at the current hour
  * @property {Record<string, string>} units   Unit label per variable
  * @property {Record<string, Record<string, (number | null)[]>>} models
@@ -384,6 +385,7 @@ function parseForecast(json) {
     elevation: json.elevation,
     timezone: json.timezone,
     tzAbbr: json.timezone_abbreviation,
+    utcOffset: json.utc_offset_seconds || 0,
     times,
     units,
     models,

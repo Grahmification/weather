@@ -56,6 +56,14 @@ export function fmtAge(seconds) {
   return `${Math.round(h / 24)} days`;
 }
 
+/** Compact age for badges: "45m", "5h", "3d". @param {number} seconds */
+export function fmtAgeShort(seconds) {
+  const min = Math.max(0, Math.round(seconds / 60));
+  if (min < 60) return `${min}m`;
+  const h = Math.round(min / 60);
+  return h < 48 ? `${h}h` : `${Math.round(h / 24)}d`;
+}
+
 /** @param {number} ms  e.g. "Mon" */
 export function fmtWeekday(ms) {
   return WEEKDAYS[new Date(ms).getUTCDay()];

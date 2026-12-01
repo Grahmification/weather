@@ -16,6 +16,7 @@
   --accent: #1b64be;
   --accent-wash: rgba(37, 125, 224, 0.12);
   --error: #b42318;
+  --warn: #b54708;
   --error-wash: rgba(220, 60, 61, 0.1);
   --now: #d62728;
   --radar-zone: rgba(37, 125, 224, 0.35);
@@ -78,6 +79,7 @@
     --accent: #6aabf1;
     --accent-wash: rgba(51, 140, 237, 0.18);
     --error: #f97066;
+    --warn: #fdb022;
     --error-wash: rgba(235, 98, 99, 0.15);
     --now: #e8504d;
     --radar-zone: rgba(106, 171, 241, 0.4);
@@ -570,7 +572,7 @@ a.btn {
    --------------------------------------------------------------------------- */
 .forecast-layout:not([hidden]) {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 250px;
+  grid-template-columns: minmax(0, 1fr) 300px;
   gap: 16px;
   align-items: start;
 }
@@ -753,6 +755,48 @@ a.model-link:hover .model-name {
   background: var(--surface-2);
   color: var(--text-secondary);
   white-space: nowrap;
+}
+
+/* Run age inside the badge: a ring that fills towards the next run, then the run's age. */
+.run-age {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 5px;
+  padding-left: 5px;
+  border-left: 1px solid var(--border);
+}
+.run-age[hidden] {
+  display: none;
+}
+.run-ring {
+  width: 10px;
+  height: 10px;
+  transform: rotate(-90deg); /* start the fill at 12 o'clock */
+}
+.run-ring circle {
+  fill: none;
+  stroke-width: 2.5;
+}
+.run-ring-track {
+  stroke: var(--axis);
+  opacity: 0.6;
+}
+.run-ring-fill {
+  stroke: var(--accent);
+}
+.run-age.overdue .run-ring-fill {
+  stroke: var(--warn);
+}
+.run-age.overdue {
+  color: var(--warn);
+}
+.run-age.stale .run-ring-fill {
+  stroke: var(--error);
+}
+.run-age.stale {
+  color: var(--error);
+  font-weight: 600;
 }
 
 /* Feature icons: which models provide cloud base / freezing level */
