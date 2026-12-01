@@ -56,7 +56,7 @@ Then open http://localhost:8000. VS Code's Live Server extension also works: ope
 | `src/js/settings.js` | Persisted settings |
 | `src/js/main.js` | App wiring |
 
-`run.bat` starts the local server. See `PLAN.md` for the roadmap and `weather-data-sources.md` for the research behind it.
+`run.bat` starts the local server. Background notes are in `docs/`: `weather-data-sources.md` (research behind the data sources) and `model-grids.md` (model grids and how the grid-cell outlines were checked).
 
 ## Data and attribution
 

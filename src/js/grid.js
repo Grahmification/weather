@@ -1,7 +1,7 @@
 // @ts-check
 // Model grid cell outlines. Each model's grid is regular in its own projection, so a cell is a
 // square there; we convert its corners back to lat/lon. That's why regional cells look rotated.
-// Background and how the parameters were checked: model-grids.md.
+// Background and how the parameters were checked: docs/model-grids.md.
 
 /** @typedef {import('./config.js').GridDef} GridDef */
 /** @typedef {[number, number]} LatLon */
