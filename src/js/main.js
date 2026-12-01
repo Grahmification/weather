@@ -437,7 +437,7 @@ function renderPresets() {
   if (!presets.length) {
     const li = document.createElement('li');
     li.className = 'muted presets-empty';
-    li.textContent = 'No saved locations yet. Pick a location and use "Save location".';
+    li.textContent = 'No saved locations yet. Pick a location, then use "Save location" below.';
     el.presetsList.append(li);
   }
   for (const p of presets) {

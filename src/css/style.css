@@ -459,6 +459,11 @@ a.btn {
   border-top: 1px solid var(--border);
 }
 
+/* Save on the left, Export / Import pushed to the right. */
+.menu-footer-spacer {
+  flex: 1;
+}
+
 /* Segmented control */
 .segmented {
   display: inline-flex;

@@ -33,6 +33,8 @@
       <div class="menu-panel">
         <ul id="presets-list" class="presets-list"></ul>
         <div class="menu-footer">
+          <button id="save-preset" type="button" class="btn small primary" disabled>Save location</button>
+          <span class="menu-footer-spacer"></span>
           <button id="export-presets" type="button" class="btn small">Export</button>
           <button id="import-presets" type="button" class="btn small">Import</button>
           <input id="import-file" type="file" accept="application/json,.json" hidden>
@@ -55,7 +57,6 @@
             <h2 id="loc-name"></h2>
             <p id="loc-meta" class="muted"></p>
           </div>
-          <button id="save-preset" type="button" class="btn">Save location</button>
         </div>
 
         <div id="status" class="status" role="status" hidden></div>
