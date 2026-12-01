@@ -15,8 +15,9 @@ let cellLayer = null;
 /**
  * @param {string} elementId
  * @param {(lat: number, lon: number) => void} onClick
+ * @param {() => Promise<void>} onLocate "Use my location" button; resolves when done
  */
-export function initMap(elementId, onClick) {
+export function initMap(elementId, onClick, onLocate) {
   map = L.map(elementId, { worldCopyJump: true }).setView(DEFAULT_VIEW.center, DEFAULT_VIEW.zoom);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 18,
@@ -31,41 +32,80 @@ export function initMap(elementId, onClick) {
   addRecenterButton(map, () =>
     marker
       ? { center: [marker.getLatLng().lat, marker.getLatLng().lng], zoom: LOCATION_ZOOM }
-      : { center: DEFAULT_VIEW.center, zoom: DEFAULT_VIEW.zoom });
+      : { center: DEFAULT_VIEW.center, zoom: DEFAULT_VIEW.zoom }, onLocate);
 }
 
+/** Map pin, the same shape as the location marker: "back to my point". */
 const RECENTER_ICON =
+  '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" ' +
+  'stroke-linejoin="round" aria-hidden="true"><path d="M8 15s-5-5.1-5-8.6a5 5 0 0 1 10 0C13 9.9 8 15 8 15z"/>' +
+  '<circle cx="8" cy="6.4" r="1.7"/></svg>';
+
+/** Crosshair, the usual "find me" symbol. */
+const LOCATE_ICON =
   '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" ' +
   'stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="4.5"/>' +
   '<path d="M8 1v2.5M8 12.5V15M1 8h2.5M12.5 8H15"/><circle cx="8" cy="8" r="1.2" fill="currentColor" stroke="none"/></svg>';
 
 /**
- * Small icon button under the zoom buttons that returns the map to its home view.
- * Call after the map is created so it stacks below the zoom control.
+ * Icon buttons under the zoom buttons: recenter (back to the home view) and, if onLocate is
+ * given, "Use my location". Call after the map is created so they stack below the zoom control.
  * @param {any} target Leaflet map
  * @param {() => { center: [number, number], zoom: number }} getHome
+ * @param {() => Promise<void>} [onLocate] Resolves when done; the button is disabled meanwhile
  */
-export function addRecenterButton(target, getHome) {
+export function addRecenterButton(target, getHome, onLocate) {
   const Control = L.Control.extend({
     options: { position: 'topleft' },
     onAdd() {
       const bar = L.DomUtil.create('div', 'leaflet-bar recenter-control');
-      const btn = L.DomUtil.create('a', 'recenter-btn', bar);
-      btn.href = '#';
-      btn.setAttribute('role', 'button');
-      btn.title = 'Recenter map';
-      btn.setAttribute('aria-label', 'Recenter map');
-      btn.innerHTML = RECENTER_ICON;
       L.DomEvent.disableClickPropagation(bar);
-      L.DomEvent.on(btn, 'click', (/** @type {Event} */ e) => {
-        L.DomEvent.preventDefault(e);
+      barButton(bar, 'Recenter map', RECENTER_ICON, () => {
         const { center, zoom } = getHome();
         target.setView(center, zoom);
       });
+      if (onLocate) {
+        let busy = false;
+        const btn = barButton(bar, 'Use my location', LOCATE_ICON, async () => {
+          if (busy) return;
+          busy = true;
+          btn.classList.add('leaflet-disabled');
+          btn.setAttribute('aria-disabled', 'true');
+          try {
+            await onLocate();
+          } finally {
+            busy = false;
+            btn.classList.remove('leaflet-disabled');
+            btn.removeAttribute('aria-disabled');
+          }
+        });
+      }
       return bar;
     },
   });
   new Control().addTo(target);
+}
+
+/**
+ * One icon button in a Leaflet bar.
+ * @param {HTMLElement} bar
+ * @param {string} label
+ * @param {string} icon SVG markup
+ * @param {() => void} onClick
+ * @returns {HTMLAnchorElement}
+ */
+function barButton(bar, label, icon, onClick) {
+  const btn = L.DomUtil.create('a', 'recenter-btn', bar);
+  btn.href = '#';
+  btn.setAttribute('role', 'button');
+  btn.title = label;
+  btn.setAttribute('aria-label', label);
+  btn.innerHTML = icon;
+  L.DomEvent.on(btn, 'click', (/** @type {Event} */ e) => {
+    L.DomEvent.preventDefault(e);
+    onClick();
+  });
+  return btn;
 }
 
 /**

@@ -38,7 +38,6 @@ const el = {
   charts: $('charts'),
   search: /** @type {HTMLInputElement} */ ($('search')),
   searchResults: /** @type {HTMLUListElement} */ ($('search-results')),
-  geolocate: /** @type {HTMLButtonElement} */ ($('geolocate')),
   presetsMenu: /** @type {HTMLDetailsElement} */ ($('presets-menu')),
   presetsList: $('presets-list'),
   exportPresets: $('export-presets'),
@@ -548,25 +547,24 @@ function iconButton(symbol, label) {
 // Startup
 
 function init() {
-  initMap('map', (lat, lon) => selectLocation({ lat, lon, name: '' }, { pan: false }));
+  initMap(
+    'map',
+    (lat, lon) => selectLocation({ lat, lon, name: '' }, { pan: false }),
+    async () => {
+      try {
+        const pos = await getBrowserLocation();
+        selectLocation({ lat: pos.lat, lon: pos.lon, name: '' });
+      } catch (e) {
+        alert(/** @type {Error} */ (e).message);
+      }
+    },
+  );
   addGridCellToggle(settings.gridCells, (on) => {
     saveSettings({ gridCells: on });
     updateGridCells();
   });
 
   initSearch(el.search, el.searchResults, (loc) => selectLocation(loc));
-
-  el.geolocate.addEventListener('click', async () => {
-    el.geolocate.disabled = true;
-    try {
-      const pos = await getBrowserLocation();
-      selectLocation({ lat: pos.lat, lon: pos.lon, name: '' });
-    } catch (e) {
-      alert(/** @type {Error} */ (e).message);
-    } finally {
-      el.geolocate.disabled = false;
-    }
-  });
 
   el.savePreset.addEventListener('click', () => {
     if (!current) return;
