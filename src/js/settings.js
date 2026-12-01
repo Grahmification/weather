@@ -24,6 +24,7 @@ const KEY = 'wx.settings';
  * @property {string} mapLayer      Map page fill layer key, or 'none'
  * @property {boolean} mapWind      Map page wind arrows
  * @property {number} mapOpacity    Map page overlay opacity (0.2–1)
+ * @property {boolean} gridCells    Comparison map: outline each ticked model's grid cell
  */
 
 /** @type {Settings} */
@@ -40,6 +41,7 @@ const DEFAULTS = {
   mapLayer: 'radar-rain',
   mapWind: false,
   mapOpacity: 0.8,
+  gridCells: false,
 };
 
 /** @returns {Settings} */
@@ -61,6 +63,7 @@ function load() {
     }
     if (typeof s.mapLayer !== 'string') s.mapLayer = DEFAULTS.mapLayer;
     s.mapWind = !!s.mapWind;
+    s.gridCells = !!s.gridCells;
     if (!(s.mapOpacity >= 0.2 && s.mapOpacity <= 1)) s.mapOpacity = DEFAULTS.mapOpacity;
     if (s.detailRange !== 'all' && !RANGES.map(String).includes(s.detailRange)) s.detailRange = 'all';
     if (!ENSEMBLES.some((e) => e.id === s.ensemble)) s.ensemble = DEFAULTS.ensemble;

@@ -2,10 +2,10 @@
 // App entry point: wires the map, location sources, presets, settings, and charts.
 
 import { MODELS, MODEL_FILTERS, RANGES, TIER_LABELS, FEATURES } from './config.js';
-import { fetchForecast } from './api.js';
+import { fetchForecast, fetchGridCell } from './api.js';
 import { fmtCoords } from './format.js';
 import { settings, saveSettings } from './settings.js';
-import { initMap, setMarker } from './map.js';
+import { initMap, setMarker, setGridCells, addGridCellToggle } from './map.js';
 import { locationFromUrl, writeUrl, getBrowserLocation, initSearch } from './location.js';
 import {
   listPresets,
@@ -18,7 +18,8 @@ import {
   importPresets,
   onPresetsChange,
 } from './presets.js';
-import { renderCharts, segmented, lineKey, highlightModel } from './charts.js';
+import { renderCharts, segmented, lineKey, highlightModel, modelColor } from './charts.js';
+import { cellPolygon } from './grid.js';
 
 /** @typedef {import('./settings.js').Location} Location */
 /** @typedef {import('./api.js').Forecast} Forecast */
@@ -68,6 +69,7 @@ let requestId = 0;
 function selectLocation(loc, opts = {}) {
   current = { lat: loc.lat, lon: loc.lon, name: loc.name || '' };
   setMarker(current.lat, current.lon, opts.pan !== false);
+  setGridCells([]); // the old point's cells; redrawn once the new forecast is in
   writeUrl(current, !!current.name);
   el.mapsLink.search = location.search; // open the map page at this location
   el.ensLink.search = location.search; // and the ensemble page
@@ -169,6 +171,7 @@ function renderForecastBody() {
     setStatus('No model data is available for this location.', true);
     return;
   }
+  updateGridCells();
   renderCharts(el.charts, fc, {
     rangeDays: settings.rangeDays,
     hidden: new Set(settings.hiddenModels),
@@ -179,6 +182,33 @@ function renderForecastBody() {
       renderForecastBody();
     },
   });
+}
+
+let cellRequest = 0;
+
+/**
+ * Outline the grid cell of every ticked model with data here (when the map toggle is on).
+ * Each model's cell centre needs its own small request; they're cached per point.
+ * @param {boolean} [fit] Zoom the map to the cells
+ */
+async function updateGridCells(fit = false) {
+  const id = ++cellRequest;
+  if (!settings.gridCells || !forecast || !current) {
+    setGridCells([]);
+    return;
+  }
+  const { lat, lon } = current;
+  const hidden = new Set(settings.hiddenModels);
+  const models = MODELS.filter((m) => forecast?.models[m.id] && !hidden.has(m.id));
+  const centres = await Promise.all(models.map((m) => fetchGridCell(m.id, lat, lon)));
+  if (id !== cellRequest) return; // superseded by a newer location or toggle
+  /** @type {import('./map.js').CellShape[]} */
+  const cells = [];
+  models.forEach((m, i) => {
+    const c = centres[i];
+    if (c) cells.push({ polygon: cellPolygon(m.grid, c[0], c[1]), color: modelColor(m), label: `${m.label} grid cell (${m.res})` });
+  });
+  setGridCells(cells, fit);
 }
 
 function renderControls() {
@@ -418,6 +448,10 @@ function iconButton(symbol, label) {
 
 function init() {
   initMap('map', (lat, lon) => selectLocation({ lat, lon, name: '' }, { pan: false }));
+  addGridCellToggle(settings.gridCells, (on) => {
+    saveSettings({ gridCells: on });
+    updateGridCells(true);
+  });
 
   initSearch(el.search, el.searchResults, (loc) => selectLocation(loc));
 

@@ -231,6 +231,40 @@ export async function fetchRunInfo(meta) {
   }
 }
 
+/** @type {Map<string, Promise<[number, number] | null>>} */
+const cellCache = new Map();
+
+/**
+ * Centre of the grid cell a model uses for this point. A multi-model request reports only one
+ * model's cell, so this asks for each model separately (one hour of one variable). Uses the API's
+ * default cell selection, the same as fetchForecast. Resolves to null on any failure.
+ * @param {string} model
+ * @param {number} lat
+ * @param {number} lon
+ * @returns {Promise<[number, number] | null>}
+ */
+export function fetchGridCell(model, lat, lon) {
+  const key = `${model},${lat.toFixed(4)},${lon.toFixed(4)}`;
+  let hit = cellCache.get(key);
+  if (!hit) {
+    const params = new URLSearchParams({
+      latitude: lat.toFixed(4),
+      longitude: lon.toFixed(4),
+      models: model,
+      hourly: 'temperature_2m',
+      forecast_hours: '1',
+    });
+    hit = requestJson(params)
+      .then((json) => (Number.isFinite(json.latitude) && Number.isFinite(json.longitude)
+        ? /** @type {[number, number]} */ ([json.latitude, json.longitude])
+        : null))
+      .catch(() => null);
+    hit.then((r) => { if (!r) cellCache.delete(key); }); // retry failures next time
+    cellCache.set(key, hit);
+  }
+  return hit;
+}
+
 /**
  * @typedef {Object} EnsembleData
  * @property {number} elevation

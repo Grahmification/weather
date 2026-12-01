@@ -409,6 +409,23 @@ a.btn {
   z-index: 0;
 }
 
+/* Comparison map: "Grid cells" checkbox (Leaflet control). */
+.map-toggle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  background: var(--surface);
+  color: var(--text-primary);
+  font-size: 13px;
+  cursor: pointer;
+  user-select: none;
+}
+.map-toggle input {
+  margin: 0;
+  cursor: pointer;
+}
+
 /* ---------------------------------------------------------------------------
    Forecast
    --------------------------------------------------------------------------- */

@@ -4,6 +4,15 @@
 /**
  * @typedef {'high' | 'regional' | 'global'} Tier
  *
+ * @typedef {{ type: 'latlon', dlat: number, dlon: number }
+ *   | { type: 'rotated', pole: [number, number], d: number }
+ *   | { type: 'lambert', lat1: number, lon0: number, d: number }} GridDef
+ *   latlon:  plain lat/lon grid, spacing in degrees.
+ *   rotated: rotated lat/lon grid; `pole` is the grid's north pole (lat, lon), spacing in rotated degrees.
+ *   lambert: Lambert conformal conic, tangent at `lat1`, central meridian `lon0`, spacing in metres.
+ *   Parameters come from each dataset's meta.json `crs_wkt`; spacings were measured from the API's
+ *   cell centres (2026-11-30). Notes: model-grids.md.
+ *
  * @typedef {Object} ModelDef
  * @property {string} id      Open-Meteo model ID
  * @property {string} meta    Open-Meteo dataset name for run-time metadata (/data/<meta>/static/meta.json).
@@ -17,6 +26,7 @@
  * @property {Tier} tier      Resolution class; sets the line style (see TIER_STYLE in charts.js)
  * @property {boolean} [defaultHidden] Starts unticked on the comparison charts
  * @property {boolean} [superseded] Left out of the quick-filter chips (except All); a newer model replaces it
+ * @property {GridDef} grid   The model's grid as Open-Meteo serves it, for drawing grid cells (see grid.js)
  */
 
 /**
@@ -30,38 +40,46 @@
 export const MODELS = [
   {
     id: 'gem_hrdps_continental', meta: 'cmc_gem_hrdps', label: 'HRDPS', agency: 'ECCC', range: '2d', res: '2.5km', color: 'hrdps', tier: 'high',
+    grid: { type: 'rotated', pole: [36.0885, 65.305], d: 0.0225 },
     about: "Environment Canada's high-resolution model. Best Canadian detail for terrain and coast over the next 2 days.",
   },
   {
     id: 'gem_regional', meta: 'cmc_gem_rdps_10km', label: 'RDPS', agency: 'ECCC', range: '3.5d', res: '10km', color: 'rdps', tier: 'regional',
+    grid: { type: 'rotated', pole: [31.758286, 87.596985], d: 0.0903 },
     about: "Environment Canada's regional model for North America.",
   },
   {
     id: 'gem_global', meta: 'cmc_gem_gdps_15km', label: 'GDPS', agency: 'ECCC', range: '10d', res: '15km', color: 'gdps', tier: 'global',
+    grid: { type: 'latlon', dlat: 0.15, dlon: 0.15 },
     about: "Environment Canada's global model.",
   },
   {
     id: 'ncep_rrfs_conus', meta: 'ncep_rrfs_conus', label: 'RRFS 3km', agency: 'NOAA', range: '3.5d', res: '3km', color: 'rrfs3', tier: 'high',
+    grid: { type: 'lambert', lat1: 38.5, lon0: -97.5, d: 3000 },
     about: "NOAA's new high-resolution model (replaced the NAM in Nov 2026). Covers the US and southern Canada.",
   },
   {
     id: 'gfs_hrrr', meta: 'ncep_hrrr_conus', label: 'HRRR', agency: 'NOAA', range: '2d', res: '3km', color: 'hrrr', tier: 'high',
     defaultHidden: true, // RRFS 3km is its replacement; HRRR stays available for comparison
     superseded: true,
+    grid: { type: 'lambert', lat1: 38.5, lon0: -97.5, d: 3000 },
     about: "NOAA's rapid-refresh high-resolution model, updated hourly. Covers the US and southern Canada. Being replaced by RRFS.",
   },
   {
     id: 'ncep_rrfs_north_america', meta: 'ncep_rrfs_north_america', label: 'RRFS-NA', agency: 'NOAA', range: '3.5d', res: '13km', color: 'rrfsna', tier: 'regional',
+    grid: { type: 'rotated', pole: [34.999992, 67.0], d: 0.1083 },
     about: "NOAA's RRFS over all of North America, including northern Canada.",
   },
   // gfs_global = pure GFS. (gfs_seamless swaps in HRRR wherever HRRR exists, duplicating it.)
   {
     id: 'gfs_global', meta: 'ncep_gfs013', label: 'GFS', agency: 'NOAA', range: '16d', res: '13km', color: 'gfs', tier: 'global',
+    grid: { type: 'latlon', dlat: 0.11715, dlon: 0.1171875 },
     about: "NOAA's global model. Longest range here.",
   },
   {
     id: 'ecmwf_ifs025', meta: 'ecmwf_ifs025', label: 'ECMWF', agency: 'ECMWF', range: '15d', res: '25km', color: 'ecmwf', tier: 'global',
     defaultHidden: true,
+    grid: { type: 'latlon', dlat: 0.25, dlon: 0.25 },
     about: 'The European global model. Often the most reliable for the big-picture pattern.',
   },
 ];
