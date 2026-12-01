@@ -5,6 +5,8 @@
 import { MODELS, FEATURES } from './config.js';
 import { toMs, fmtHour, fmtDateTime, num } from './format.js';
 import { Chart, HOUR, DAY_ROW, cssVar, themeColors, dotStyle, crosshair, groupHover, dayLabels, timeScale } from './chartkit.js';
+import { segmented } from './page.js';
+import { points as toPoints, unitFor } from './series.js';
 
 /** @type {any[]} */
 let instances = [];
@@ -119,7 +121,7 @@ export function renderCharts(container, fc, opts) {
   const values = (id, v) => (fc.models[id][v] || []).slice(0, n);
 
   /** @param {(number | null)[]} vals */
-  const points = (vals) => xs.map((x, i) => ({ x, y: vals[i] ?? null }));
+  const points = (vals) => toPoints(xs, vals);
 
   /** @param {import('./config.js').ModelDef} m */
   const lineDataset = (m, /** @type {(number | null)[]} */ vals, extra = {}) => ({
@@ -178,7 +180,7 @@ export function renderCharts(container, fc, opts) {
   });
 
   // 2. Precipitation (accumulated lines or hourly bars)
-  const precipUnit = u.precipitation || (opts.units === 'imperial' ? 'in' : 'mm');
+  const precipUnit = unitFor(u, 'precipitation', opts.units);
   // Bars are bucketed so they stay readable over longer ranges.
   const bucketHours = opts.rangeDays <= 2 ? 3 : opts.rangeDays <= 5 ? 6 : 12;
   /** @param {(number | null)[]} vals */
@@ -479,31 +481,6 @@ function addPane(card, boxClass, spec, { top, bottom, group }) {
   chart.$highlight = null;
   if (chipHighlight !== null) applyHighlight(chart, chipHighlight);
   return chart;
-}
-
-/**
- * Small segmented button group.
- * @param {[string, string][]} options  [value, label]
- * @param {string} current
- * @param {(value: string) => void} onChange
- * @param {string} ariaLabel
- */
-export function segmented(options, current, onChange, ariaLabel) {
-  const group = document.createElement('div');
-  group.className = 'segmented';
-  group.setAttribute('role', 'group');
-  group.setAttribute('aria-label', ariaLabel);
-  for (const [value, label] of options) {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.textContent = label;
-    b.setAttribute('aria-pressed', String(value === current));
-    b.addEventListener('click', () => {
-      if (value !== current) onChange(value);
-    });
-    group.append(b);
-  }
-  return group;
 }
 
 /**

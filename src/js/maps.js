@@ -6,6 +6,7 @@ import { DEFAULT_VIEW, LOCATION_ZOOM } from './config.js';
 import { fmtCoords } from './format.js';
 import { settings, saveSettings } from './settings.js';
 import { locationFromUrl, initSearch } from './location.js';
+import { $, pageHref } from './page.js';
 import {
   FILL_LAYERS,
   WIND_LAYER,
@@ -24,9 +25,6 @@ const RADAR_TIMES = 'RADAR_1KM_RRAI';
 const REFRESH_MS = 5 * 60 * 1000;
 const FRAME_MS = { radar: 450, hourly: 800 };
 const END_PAUSE_MS = 1500;
-
-/** @param {string} id */
-const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 
 const el = {
   compare: /** @type {HTMLAnchorElement} */ ($('compare-link')),
@@ -121,20 +119,13 @@ function openComparePopup(lat, lon, name) {
   title.textContent = name ? `${name} · ${fmtCoords(lat, lon)}` : fmtCoords(lat, lon);
   const link = document.createElement('a');
   link.className = 'btn small';
-  link.href = compareHref({ lat, lon, name });
+  link.href = pageHref('./', { lat, lon, name });
   link.textContent = 'Compare models here →';
   box.append(title, link);
   popup.setLatLng([lat, lon]).setContent(box).openOn(map);
 }
 
-/** @param {{ lat: number, lon: number, name?: string }} loc */
-function compareHref(loc) {
-  const p = new URLSearchParams({ lat: loc.lat.toFixed(4), lon: loc.lon.toFixed(4) });
-  if (loc.name) p.set('name', loc.name);
-  return `./?${p}`;
-}
-
-if (point) el.compare.href = compareHref(point);
+if (point) el.compare.href = pageHref('./', point);
 
 initSearch(
   /** @type {HTMLInputElement} */ ($('search')),

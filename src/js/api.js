@@ -32,12 +32,6 @@ const GEOCODE_URL = 'https://geocoding-api.open-meteo.com/v1/search';
 /** @type {Record<string, string>} */
 const UNIT_LABELS = { 'mp/h': 'mph', inch: 'in' };
 
-/** @type {Map<string, { at: number, data: Forecast }>} */
-const cache = new Map();
-
-/** @type {Map<string, { at: number, data: any }>} */
-const detailCache = new Map();
-
 export class ApiError extends Error {
   /**
    * @param {string} message
@@ -49,36 +43,46 @@ export class ApiError extends Error {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Shared helpers
+
 /**
- * Fetch all models and variables for a point in one request.
- * @param {number} lat
- * @param {number} lon
- * @param {Units} units
- * @returns {Promise<Forecast>}
+ * Return a cached result younger than CACHE_MS, else load and cache it (null results aren't cached).
+ * @template T
+ * @param {Map<string, { at: number, data: T }>} store
+ * @param {string} key
+ * @param {() => Promise<T>} load
+ * @returns {Promise<T>}
  */
-export async function fetchForecast(lat, lon, units) {
-  const key = `${lat.toFixed(3)},${lon.toFixed(3)},${units}`;
-  const hit = cache.get(key);
-  if (hit && Date.now() - hit.at < CACHE_MS) return { ...hit.data, requestedLat: lat, requestedLon: lon };
-
-  const params = new URLSearchParams({
-    latitude: lat.toFixed(4),
-    longitude: lon.toFixed(4),
-    hourly: HOURLY_VARS.join(','),
-    models: MODELS.map((m) => m.id).join(','),
-    forecast_days: String(FORECAST_DAYS),
-    timezone: 'auto',
-  });
-  applyUnits(params, units);
-  const json = await requestJson(params);
-
-  const data = parseForecast(json);
-  cache.set(key, { at: Date.now(), data });
-  return { ...data, requestedLat: lat, requestedLon: lon };
+async function cached(store, key, load) {
+  const hit = store.get(key);
+  if (hit && Date.now() - hit.at < CACHE_MS) return hit.data;
+  const data = await load();
+  if (data !== null) store.set(key, { at: Date.now(), data });
+  return data;
 }
 
 /**
- * GET the forecast endpoint and return JSON, turning failures into readable ApiErrors.
+ * Query parameters for a point (4 decimals is ~10 m).
+ * @param {number} lat
+ * @param {number} lon
+ * @param {Record<string, string>} rest
+ */
+function pointParams(lat, lon, rest) {
+  return new URLSearchParams({ latitude: lat.toFixed(4), longitude: lon.toFixed(4), ...rest });
+}
+
+/** @param {URLSearchParams} params @param {Units} units */
+function applyUnits(params, units) {
+  if (units === 'imperial') {
+    params.set('temperature_unit', 'fahrenheit');
+    params.set('wind_speed_unit', 'mph');
+    params.set('precipitation_unit', 'inch');
+  }
+}
+
+/**
+ * GET an Open-Meteo endpoint and return JSON, turning failures into readable ApiErrors.
  * @param {URLSearchParams} params
  * @param {string} [base] Endpoint (forecast by default)
  */
@@ -100,14 +104,110 @@ async function requestJson(params, base = FORECAST_URL) {
   return json;
 }
 
-/** @param {URLSearchParams} params @param {Units} units */
-function applyUnits(params, units) {
-  if (units === 'imperial') {
-    params.set('temperature_unit', 'fahrenheit');
-    params.set('wind_speed_unit', 'mph');
-    params.set('precipitation_unit', 'inch');
-  }
+/**
+ * Hourly data, all its times, and the index of the current local hour (earlier hours get dropped).
+ * @param {any} json
+ * @returns {{ hourly: Record<string, any>, allTimes: string[], start: number }}
+ */
+function fromNow(json) {
+  const hourly = json.hourly || {};
+  /** @type {string[]} */
+  const allTimes = hourly.time || [];
+  const now = nowLocalHour(json.utc_offset_seconds || 0);
+  let start = allTimes.findIndex((t) => t >= now);
+  if (start < 0) start = allTimes.length;
+  return { hourly, allTimes, start };
 }
+
+/**
+ * Display label for an Open-Meteo unit string, or null when there's none (all-null variables report "undefined").
+ * @param {string | undefined} u
+ */
+function unitLabel(u) {
+  return u && u !== 'undefined' ? UNIT_LABELS[u] || u : null;
+}
+
+// ---------------------------------------------------------------------------
+// Comparison page: all models
+
+/** @type {Map<string, { at: number, data: Forecast }>} */
+const forecastCache = new Map();
+
+/**
+ * Fetch all models and variables for a point in one request.
+ * @param {number} lat
+ * @param {number} lon
+ * @param {Units} units
+ * @returns {Promise<Forecast>}
+ */
+export async function fetchForecast(lat, lon, units) {
+  const key = `${lat.toFixed(3)},${lon.toFixed(3)},${units}`;
+  const data = await cached(forecastCache, key, async () => {
+    const params = pointParams(lat, lon, {
+      hourly: HOURLY_VARS.join(','),
+      models: MODELS.map((m) => m.id).join(','),
+      forecast_days: String(FORECAST_DAYS),
+      timezone: 'auto',
+    });
+    applyUnits(params, units);
+    return parseForecast(await requestJson(params));
+  });
+  return { ...data, requestedLat: lat, requestedLon: lon };
+}
+
+/**
+ * Split model-suffixed keys ("temperature_2m_gfs_hrrr") into a per-model structure, drop
+ * models that are absent or all-null, and trim hours before the current local hour.
+ * @param {any} json
+ * @returns {Forecast}
+ */
+function parseForecast(json) {
+  const { hourly, allTimes, start } = fromNow(json);
+  const hourlyUnits = json.hourly_units || {};
+
+  /** @type {Forecast['models']} */
+  const models = {};
+  /** @type {string[]} */
+  const missing = [];
+  /** @type {Record<string, string>} */
+  const units = {};
+
+  for (const m of MODELS) {
+    /** @type {Record<string, (number | null)[]>} */
+    const vars = {};
+    let hasData = false;
+    for (const v of HOURLY_VARS) {
+      const k = `${v}_${m.id}`;
+      const arr = hourly[k];
+      if (!Array.isArray(arr)) continue;
+      const sliced = arr.slice(start);
+      if (sliced.some((x) => x !== null)) {
+        vars[v] = sliced;
+        if (v === 'temperature_2m') hasData = true;
+        const u = unitLabel(hourlyUnits[k]);
+        if (u && !units[v]) units[v] = u;
+      }
+    }
+    if (hasData) models[m.id] = vars;
+    else missing.push(m.id);
+  }
+
+  return {
+    lat: json.latitude,
+    lon: json.longitude,
+    elevation: json.elevation,
+    timezone: json.timezone,
+    tzAbbr: json.timezone_abbreviation,
+    utcOffset: json.utc_offset_seconds || 0,
+    times: allTimes.slice(start),
+    units,
+    models,
+    missing,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Detail page: one model
 
 /**
  * @typedef {Object} ModelDetail
@@ -121,6 +221,9 @@ function applyUnits(params, units) {
  * @property {Record<string, string>} units
  */
 
+/** @type {Map<string, { at: number, data: ModelDetail }>} */
+const detailCache = new Map();
+
 /**
  * Everything one model provides for the detail page (its full forecast range).
  * @param {number} lat
@@ -129,72 +232,65 @@ function applyUnits(params, units) {
  * @param {Units} units
  * @returns {Promise<ModelDetail>}
  */
-export async function fetchModelDetail(lat, lon, modelId, units) {
-  const key = `detail:${modelId},${lat.toFixed(3)},${lon.toFixed(3)},${units}`;
-  const hit = detailCache.get(key);
-  if (hit && Date.now() - hit.at < CACHE_MS) return hit.data;
+export function fetchModelDetail(lat, lon, modelId, units) {
+  const key = `${modelId},${lat.toFixed(3)},${lon.toFixed(3)},${units}`;
+  return cached(detailCache, key, async () => {
+    const params = pointParams(lat, lon, {
+      hourly: DETAIL_VARS.join(','),
+      models: modelId,
+      forecast_days: '16',
+      timezone: 'auto',
+    });
+    applyUnits(params, units);
+    let json;
+    try {
+      json = await requestJson(params);
+    } catch (e) {
+      if (/No data is available/i.test(/** @type {Error} */ (e).message)) {
+        throw new ApiError('This model has no data at this location (it does not cover this area).', {
+          retryable: false,
+        });
+      }
+      throw e;
+    }
 
-  const params = new URLSearchParams({
-    latitude: lat.toFixed(4),
-    longitude: lon.toFixed(4),
-    hourly: DETAIL_VARS.join(','),
-    models: modelId,
-    forecast_days: '16',
-    timezone: 'auto',
+    const { hourly, allTimes, start } = fromNow(json);
+    // End at the model's last hour with a temperature (forecast_days=16 pads shorter models with nulls).
+    const temps = hourly.temperature_2m || [];
+    let end = temps.length;
+    while (end > start && (temps[end - 1] === null || temps[end - 1] === undefined)) end--;
+
+    /** @type {Record<string, (number | null)[]>} */
+    const vars = {};
+    /** @type {Record<string, string>} */
+    const unitLabels = {};
+    for (const v of DETAIL_VARS) {
+      const arr = hourly[v];
+      if (!Array.isArray(arr)) continue;
+      const sliced = arr.slice(start, end);
+      if (sliced.some((x) => x !== null)) {
+        vars[v] = sliced;
+        const u = unitLabel((json.hourly_units || {})[v]);
+        if (u) unitLabels[v] = u;
+      }
+    }
+    if (!vars.temperature_2m) throw new ApiError('This model has no data at this location.');
+
+    return {
+      lat: json.latitude,
+      lon: json.longitude,
+      elevation: json.elevation,
+      tzAbbr: json.timezone_abbreviation,
+      utcOffset: json.utc_offset_seconds || 0,
+      times: allTimes.slice(start, end),
+      vars,
+      units: unitLabels,
+    };
   });
-  applyUnits(params, units);
-  let json;
-  try {
-    json = await requestJson(params);
-  } catch (e) {
-    if (/No data is available/i.test(/** @type {Error} */ (e).message)) {
-      throw new ApiError('This model has no data at this location (it does not cover this area).', {
-        retryable: false,
-      });
-    }
-    throw e;
-  }
-
-  const hourly = json.hourly || {};
-  /** @type {string[]} */
-  const allTimes = hourly.time || [];
-  const now = nowLocalHour(json.utc_offset_seconds || 0);
-  let start = allTimes.findIndex((t) => t >= now);
-  if (start < 0) start = allTimes.length;
-  // End at the model's last hour with a temperature (forecast_days=16 pads shorter models with nulls).
-  const temps = hourly.temperature_2m || [];
-  let end = temps.length;
-  while (end > start && (temps[end - 1] === null || temps[end - 1] === undefined)) end--;
-
-  /** @type {Record<string, (number | null)[]>} */
-  const vars = {};
-  /** @type {Record<string, string>} */
-  const units_ = {};
-  for (const v of DETAIL_VARS) {
-    const arr = hourly[v];
-    if (!Array.isArray(arr)) continue;
-    const sliced = arr.slice(start, end);
-    if (sliced.some((x) => x !== null)) {
-      vars[v] = sliced;
-      const u = (json.hourly_units || {})[v];
-      if (u && u !== 'undefined') units_[v] = UNIT_LABELS[u] || u;
-    }
-  }
-  if (!vars.temperature_2m) throw new ApiError('This model has no data at this location.');
-
-  const data = {
-    lat: json.latitude,
-    lon: json.longitude,
-    elevation: json.elevation,
-    tzAbbr: json.timezone_abbreviation,
-    utcOffset: json.utc_offset_seconds || 0,
-    times: allTimes.slice(start, end),
-    vars,
-    units: units_,
-  };
-  detailCache.set(key, { at: Date.now(), data });
-  return data;
 }
+
+// ---------------------------------------------------------------------------
+// Model runs and grid cells
 
 /**
  * @typedef {Object} RunInfo
@@ -203,7 +299,7 @@ export async function fetchModelDetail(lat, lon, modelId, units) {
  * @property {number} interval  Seconds between runs
  */
 
-/** @type {Map<string, { at: number, data: RunInfo }>} */
+/** @type {Map<string, { at: number, data: RunInfo | null }>} */
 const runCache = new Map();
 
 /**
@@ -212,24 +308,22 @@ const runCache = new Map();
  * @param {string} meta
  * @returns {Promise<RunInfo | null>}
  */
-export async function fetchRunInfo(meta) {
-  const hit = runCache.get(meta);
-  if (hit && Date.now() - hit.at < CACHE_MS) return hit.data;
-  try {
-    const res = await fetch(`${META_URL}/${encodeURIComponent(meta)}/static/meta.json`);
-    if (!res.ok) return null;
-    const json = await res.json();
-    const data = {
-      init: Number(json.last_run_initialisation_time),
-      available: Number(json.last_run_availability_time),
-      interval: Number(json.update_interval_seconds),
-    };
-    if (!(data.init > 0 && data.available > 0 && data.interval > 0)) return null;
-    runCache.set(meta, { at: Date.now(), data });
-    return data;
-  } catch {
-    return null;
-  }
+export function fetchRunInfo(meta) {
+  return cached(runCache, meta, async () => {
+    try {
+      const res = await fetch(`${META_URL}/${encodeURIComponent(meta)}/static/meta.json`);
+      if (!res.ok) return null;
+      const json = await res.json();
+      const data = {
+        init: Number(json.last_run_initialisation_time),
+        available: Number(json.last_run_availability_time),
+        interval: Number(json.update_interval_seconds),
+      };
+      return data.init > 0 && data.available > 0 && data.interval > 0 ? data : null;
+    } catch {
+      return null;
+    }
+  });
 }
 
 /** @type {Map<string, Promise<[number, number] | null>>} */
@@ -248,14 +342,7 @@ export function fetchGridCell(model, lat, lon) {
   const key = `${model},${lat.toFixed(4)},${lon.toFixed(4)}`;
   let hit = cellCache.get(key);
   if (!hit) {
-    const params = new URLSearchParams({
-      latitude: lat.toFixed(4),
-      longitude: lon.toFixed(4),
-      models: model,
-      hourly: 'temperature_2m',
-      forecast_hours: '1',
-    });
-    hit = requestJson(params)
+    hit = requestJson(pointParams(lat, lon, { models: model, hourly: 'temperature_2m', forecast_hours: '1' }))
       .then((json) => (Number.isFinite(json.latitude) && Number.isFinite(json.longitude)
         ? /** @type {[number, number]} */ ([json.latitude, json.longitude])
         : null))
@@ -265,6 +352,9 @@ export function fetchGridCell(model, lat, lon) {
   }
   return hit;
 }
+
+// ---------------------------------------------------------------------------
+// Ensemble page
 
 /**
  * @typedef {Object} EnsembleData
@@ -287,111 +377,47 @@ const ensembleCache = new Map();
  * @param {Units} units
  * @returns {Promise<EnsembleData>}
  */
-export async function fetchEnsemble(lat, lon, ensembleId, units) {
+export function fetchEnsemble(lat, lon, ensembleId, units) {
   const key = `${ensembleId},${lat.toFixed(3)},${lon.toFixed(3)},${units}`;
-  const hit = ensembleCache.get(key);
-  if (hit && Date.now() - hit.at < CACHE_MS) return hit.data;
+  return cached(ensembleCache, key, async () => {
+    const params = pointParams(lat, lon, {
+      hourly: ENSEMBLE_VARS.join(','),
+      models: ensembleId,
+      forecast_days: '16',
+      timezone: 'auto',
+    });
+    applyUnits(params, units);
+    const json = await requestJson(params, ENSEMBLE_URL);
+    const { hourly, allTimes, start } = fromNow(json);
 
-  const params = new URLSearchParams({
-    latitude: lat.toFixed(4),
-    longitude: lon.toFixed(4),
-    hourly: ENSEMBLE_VARS.join(','),
-    models: ensembleId,
-    forecast_days: '16',
-    timezone: 'auto',
-  });
-  applyUnits(params, units);
-  const json = await requestJson(params, ENSEMBLE_URL);
-
-  const hourly = json.hourly || {};
-  /** @type {string[]} */
-  const allTimes = hourly.time || [];
-  const now = nowLocalHour(json.utc_offset_seconds || 0);
-  let start = allTimes.findIndex((t) => t >= now);
-  if (start < 0) start = allTimes.length;
-
-  /** @type {EnsembleData['members']} */
-  const members = {};
-  /** @type {Record<string, string>} */
-  const units_ = {};
-  for (const v of ENSEMBLE_VARS) {
-    const keys = Object.keys(hourly).filter((k) => k === v || k.startsWith(`${v}_member`));
-    const arrs = keys.map((k) => /** @type {(number | null)[]} */ (hourly[k]).slice(start)).filter((a) => a.some((x) => x !== null));
-    if (!arrs.length) continue;
-    members[v] = arrs;
-    const u = (json.hourly_units || {})[v];
-    if (u && u !== 'undefined') units_[v] = UNIT_LABELS[u] || u;
-  }
-  if (!members.temperature_2m) throw new ApiError('This ensemble has no data at this location.', { retryable: false });
-
-  const data = {
-    elevation: json.elevation,
-    tzAbbr: json.timezone_abbreviation,
-    times: allTimes.slice(start),
-    members,
-    units: units_,
-  };
-  ensembleCache.set(key, { at: Date.now(), data });
-  return data;
-}
-
-/**
- * Split model-suffixed keys ("temperature_2m_gfs_hrrr") into a per-model structure, drop
- * models that are absent or all-null, and trim hours before the current local hour.
- * @param {any} json
- * @returns {Forecast}
- */
-function parseForecast(json) {
-  const hourly = json.hourly || {};
-  const hourlyUnits = json.hourly_units || {};
-  /** @type {string[]} */
-  const allTimes = hourly.time || [];
-
-  const now = nowLocalHour(json.utc_offset_seconds || 0);
-  let start = allTimes.findIndex((t) => t >= now);
-  if (start < 0) start = allTimes.length;
-  const times = allTimes.slice(start);
-
-  /** @type {Forecast['models']} */
-  const models = {};
-  /** @type {string[]} */
-  const missing = [];
-  /** @type {Record<string, string>} */
-  const units = {};
-
-  for (const m of MODELS) {
-    /** @type {Record<string, (number | null)[]>} */
-    const vars = {};
-    let hasData = false;
-    for (const v of HOURLY_VARS) {
-      const k = `${v}_${m.id}`;
-      const arr = hourly[k];
-      if (!Array.isArray(arr)) continue;
-      const sliced = arr.slice(start);
-      if (sliced.some((x) => x !== null)) {
-        vars[v] = sliced;
-        if (v === 'temperature_2m') hasData = true;
-        const u = hourlyUnits[k];
-        if (u && u !== 'undefined' && !units[v]) units[v] = UNIT_LABELS[u] || u;
-      }
+    /** @type {EnsembleData['members']} */
+    const members = {};
+    /** @type {Record<string, string>} */
+    const unitLabels = {};
+    for (const v of ENSEMBLE_VARS) {
+      const keys = Object.keys(hourly).filter((k) => k === v || k.startsWith(`${v}_member`));
+      const arrs = keys
+        .map((k) => /** @type {(number | null)[]} */ (hourly[k]).slice(start))
+        .filter((a) => a.some((x) => x !== null));
+      if (!arrs.length) continue;
+      members[v] = arrs;
+      const u = unitLabel((json.hourly_units || {})[v]);
+      if (u) unitLabels[v] = u;
     }
-    if (hasData) models[m.id] = vars;
-    else missing.push(m.id);
-  }
+    if (!members.temperature_2m) throw new ApiError('This ensemble has no data at this location.', { retryable: false });
 
-  return {
-    lat: json.latitude,
-    lon: json.longitude,
-    elevation: json.elevation,
-    timezone: json.timezone,
-    tzAbbr: json.timezone_abbreviation,
-    utcOffset: json.utc_offset_seconds || 0,
-    times,
-    units,
-    models,
-    missing,
-  };
+    return {
+      elevation: json.elevation,
+      tzAbbr: json.timezone_abbreviation,
+      times: allTimes.slice(start),
+      members,
+      units: unitLabels,
+    };
+  });
 }
+
+// ---------------------------------------------------------------------------
+// Place search
 
 /**
  * @typedef {Object} Place

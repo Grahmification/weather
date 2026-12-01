@@ -3,7 +3,7 @@
 
 import { MODELS, MODEL_FILTERS, RANGES, TIER_LABELS, FEATURES } from './config.js';
 import { fetchForecast, fetchGridCell, fetchRunInfo } from './api.js';
-import { fmtCoords, fmtAge, fmtAgeShort, fmtDateTime, fmtClock } from './format.js';
+import { fmtCoords, fmtAge, fmtAgeShort, fmtClock } from './format.js';
 import { settings, saveSettings } from './settings.js';
 import { initMap, setMarker, setGridCells, addGridCellToggle } from './map.js';
 import { locationFromUrl, writeUrl, getBrowserLocation, initSearch } from './location.js';
@@ -18,22 +18,18 @@ import {
   importPresets,
   onPresetsChange,
 } from './presets.js';
-import { renderCharts, segmented, lineKey, highlightModel, modelColor } from './charts.js';
+import { renderCharts, lineKey, highlightModel, modelColor } from './charts.js';
 import { cellPolygon } from './grid.js';
+import { $, segmented, setStatus as showStatus, renderUnits, renderPlace, pageHref, latestRequest } from './page.js';
+import { runState, localMs, fmtRunStart } from './runinfo.js';
 
 /** @typedef {import('./settings.js').Location} Location */
 /** @typedef {import('./api.js').Forecast} Forecast */
 
-/** @param {string} id */
-const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
-
 const el = {
   prompt: $('prompt'),
   content: $('forecast-content'),
-  locName: $('loc-name'),
-  locMeta: $('loc-meta'),
   savePreset: /** @type {HTMLButtonElement} */ ($('save-preset')),
-  status: $('status'),
   rangeControl: $('range-control'),
   modelList: $('model-list'),
   sidebar: $('sidebar'),
@@ -43,7 +39,6 @@ const el = {
   search: /** @type {HTMLInputElement} */ ($('search')),
   searchResults: /** @type {HTMLUListElement} */ ($('search-results')),
   geolocate: /** @type {HTMLButtonElement} */ ($('geolocate')),
-  unitsControl: $('units-control'),
   presetsMenu: /** @type {HTMLDetailsElement} */ ($('presets-menu')),
   presetsList: $('presets-list'),
   exportPresets: $('export-presets'),
@@ -57,7 +52,7 @@ const el = {
 let current = null;
 /** @type {Forecast | null} */
 let forecast = null;
-let requestId = 0;
+const newRequest = latestRequest();
 
 // ---------------------------------------------------------------------------
 // Location selection and loading
@@ -82,22 +77,22 @@ function selectLocation(loc, opts = {}) {
 
 async function load() {
   if (!current) return;
-  const id = ++requestId;
+  const isLatest = newRequest();
   el.content.classList.add('loading');
   setStatus(forecast ? '' : 'Loading forecast…');
   try {
     const fc = await fetchForecast(current.lat, current.lon, settings.units);
-    if (id !== requestId) return;
+    if (!isLatest()) return;
     forecast = fc;
     setStatus('');
     render();
   } catch (e) {
-    if (id !== requestId) return;
+    if (!isLatest()) return;
     // Don't leave a different location's forecast on screen under this location's name.
     if (forecast && !sameLocation(forecast, current)) clearForecast();
     setStatus(/** @type {Error} */ (e).message || 'Something went wrong loading the forecast.', true);
   } finally {
-    if (id === requestId) el.content.classList.remove('loading');
+    if (isLatest()) el.content.classList.remove('loading');
   }
 }
 
@@ -121,22 +116,12 @@ function clearForecast() {
 }
 
 /**
+ * Status line; errors get a Retry button that reloads the forecast.
  * @param {string} msg
  * @param {boolean} [isError]
  */
 function setStatus(msg, isError = false) {
-  el.status.replaceChildren();
-  el.status.hidden = !msg;
-  el.status.classList.toggle('error', isError);
-  if (!msg) return;
-  el.status.append(document.createTextNode(msg));
-  if (isError) {
-    const retry = document.createElement('button');
-    retry.type = 'button';
-    retry.textContent = 'Retry';
-    retry.addEventListener('click', load);
-    el.status.append(' ', retry);
-  }
+  showStatus(msg, { error: isError, onRetry: load });
 }
 
 // ---------------------------------------------------------------------------
@@ -144,13 +129,7 @@ function setStatus(msg, isError = false) {
 
 function renderHeader() {
   if (!current) return;
-  el.locName.textContent = current.name || fmtCoords(current.lat, current.lon);
-  const parts = [fmtCoords(current.lat, current.lon)];
-  if (forecast) {
-    parts.push(`grid elevation ${Math.round(forecast.elevation)} m`);
-    parts.push(`times in ${forecast.tzAbbr}`);
-  }
-  el.locMeta.textContent = parts.join(' · ');
+  renderPlace(current, forecast);
   const saved = findPresetAt(current.lat, current.lon);
   el.savePreset.disabled = !!saved;
   el.savePreset.textContent = saved ? 'Saved' : 'Save location';
@@ -260,9 +239,7 @@ function renderControls() {
       const link = document.createElement(data ? 'a' : 'span');
       link.className = 'model-link';
       if (data && current && link instanceof HTMLAnchorElement) {
-        const q = new URLSearchParams({ model: m.id, lat: current.lat.toFixed(4), lon: current.lon.toFixed(4) });
-        if (current.name) q.set('name', current.name);
-        link.href = `model.html?${q}`;
+        link.href = pageHref('model.html', current, { model: m.id });
         link.target = '_blank';
         link.rel = 'noopener';
       }
@@ -340,20 +317,6 @@ function refreshRuns() {
   }
 }
 
-/**
- * Run state from the latest run's times.
- * fill: how far we are from this run's publication to the next one's (0–1).
- * Overdue: the next run is over an hour late. Stale: the detail page's "may be out of date" rule.
- * @param {import('./api.js').RunInfo} r
- */
-function runState(r) {
-  const now = Date.now() / 1000;
-  const sincePublished = now - r.available;
-  const stale = now - r.init > 2 * r.interval + 6 * 3600;
-  const overdue = !stale && sincePublished > r.interval + 3600;
-  return { now, fill: Math.min(1, Math.max(0, sincePublished / r.interval)), overdue, stale };
-}
-
 /** Placeholder ring + age inside a badge; paintRuns() fills them in once the run is known. */
 function runIndicator() {
   const wrap = document.createElement('span');
@@ -407,13 +370,10 @@ function runText(m) {
   const s = runState(r);
   const off = forecast ? forecast.utcOffset : 0;
   const tz = forecast ? forecast.tzAbbr : 'UTC';
-  /** @param {number} t */
-  const local = (t) => (t + off) * 1000;
-  const utcHour = String(new Date(r.init * 1000).getUTCHours()).padStart(2, '0');
   const next = r.available + r.interval - s.now;
   return [
-    `Model run: ${fmtDateTime(local(r.init))} ${tz} (${utcHour} UTC), ${fmtAge(s.now - r.init)} ago.`,
-    `Published ${fmtClock(local(r.available))} ${tz} (${fmtAge(s.now - r.available)} ago). New runs every ${Math.round(r.interval / 3600)} h.`,
+    `Model run: ${fmtRunStart(r, off, tz)}, ${fmtAge(s.now - r.init)} ago.`,
+    `Published ${fmtClock(localMs(r.available, off))} ${tz} (${fmtAge(s.now - r.available)} ago). New runs every ${Math.round(r.interval / 3600)} h.`,
     s.stale
       ? 'May be out of date: no newer run for a long time.'
       : next >= 0
@@ -457,27 +417,6 @@ function modelFilters(fc) {
     wrap.append(line);
   }
   return wrap;
-}
-
-// ---------------------------------------------------------------------------
-// Units
-
-function renderUnits() {
-  el.unitsControl.replaceChildren(
-    segmented(
-      [
-        ['metric', 'Metric'],
-        ['imperial', 'Imperial'],
-      ],
-      settings.units,
-      (v) => {
-        saveSettings({ units: /** @type {'metric' | 'imperial'} */ (v) });
-        renderUnits();
-        load();
-      },
-      'Units',
-    ),
-  );
 }
 
 // ---------------------------------------------------------------------------
@@ -627,7 +566,7 @@ function init() {
     renderHeader();
   });
   renderPresets();
-  renderUnits();
+  renderUnits(load);
 
   // Re-render charts with the new palette when the OS theme changes.
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => render());

@@ -3,32 +3,34 @@
 // SpotWX-style chart groups: each group is a stack of panes sharing one time axis
 // (day labels on the top pane, am/pm times on the bottom pane, one crosshair across all).
 
-import { MODELS, TIER_LABELS, FEATURES, RANGES } from './config.js';
+import { MODELS, TIER_LABELS, FEATURES } from './config.js';
 import { fetchModelDetail, fetchRunInfo } from './api.js';
-import { settings, saveSettings } from './settings.js';
-import { toMs, fmtCoords, fmtDateTime, fmtClock, fmtAge, num } from './format.js';
+import { settings } from './settings.js';
+import { toMs, fmtCoords, fmtClock, fmtAge, num } from './format.js';
 import { cssVar, dotStyle } from './chartkit.js';
-import { segmented, lineKey } from './charts.js';
-import { addGroup as addPaneGroup } from './panes.js';
+import { lineKey } from './charts.js';
+import { addGroup } from './panes.js';
+import { locationFromUrl } from './location.js';
+import { $, badge, setStatus, renderUnits, renderRangeAll, rangeHours, renderPlace, pageHref, latestRequest } from './page.js';
+import { points, wxColor as col, accumulate, unitFor } from './series.js';
+import { runState, localMs, fmtRunStart } from './runinfo.js';
 
 /** @typedef {import('./panes.js').PaneSpec} PaneSpec */
+/** @typedef {import('./api.js').ModelDetail} ModelDetail */
+/** @typedef {(number | null)[]} Values */
+/** @typedef {{ title: string, panes: PaneSpec[], note?: string }} GroupSpec */
 
-/** @param {string} id */
-const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
+const model = MODELS.find((m) => m.id === new URLSearchParams(location.search).get('model')) || null;
+/** The location from the URL (null if missing or invalid). */
+const point = locationFromUrl();
 
-const params = new URLSearchParams(location.search);
-const model = MODELS.find((m) => m.id === params.get('model')) || null;
-const lat = Number(params.get('lat'));
-const lon = Number(params.get('lon'));
-const placeName = (params.get('name') || '').slice(0, 100);
-const validPoint = params.has('lat') && params.has('lon') && Math.abs(lat) <= 90 && Math.abs(lon) <= 180;
-
-/** @type {import('./api.js').ModelDetail | null} */
+/** @type {ModelDetail | null} */
 let detail = null;
 /** @type {any[]} */
 let charts = [];
 /** @type {import('./api.js').RunInfo | null} */
 let runInfo = null;
+const newRequest = latestRequest();
 
 // ---------------------------------------------------------------------------
 // Header, controls, loading
@@ -43,93 +45,25 @@ function renderHeader() {
   title.append(agency);
 
   const facts = $('model-facts');
-  facts.replaceChildren();
-  for (const text of [TIER_LABELS[model.tier], `${model.range} forecast`, `${model.res} grid`]) {
-    const b = document.createElement('span');
-    b.className = 'model-badge';
-    b.textContent = text;
-    facts.append(b);
-  }
-  if (detail) {
-    for (const f of FEATURES.filter((x) => detail && detail.vars[x.variable])) {
-      const icon = document.createElement('span');
-      icon.className = `feat feat-${f.variable}`;
-      icon.textContent = f.icon;
-      icon.title = `Provides ${f.name}`;
-      facts.append(icon);
-    }
+  facts.replaceChildren(badge(TIER_LABELS[model.tier]), badge(`${model.range} forecast`), badge(`${model.res} grid`));
+  const vars = detail ? detail.vars : {};
+  for (const f of FEATURES.filter((x) => vars[x.variable])) {
+    const icon = document.createElement('span');
+    icon.className = `feat feat-${f.variable}`;
+    icon.textContent = f.icon;
+    icon.title = `Provides ${f.name}`;
+    facts.append(icon);
   }
   $('model-about').textContent = model.about;
 
-  $('loc-name').textContent = placeName || fmtCoords(lat, lon);
-  const meta = [fmtCoords(lat, lon)];
-  if (detail) meta.push(`grid elevation ${Math.round(detail.elevation)} m`, `times in ${detail.tzAbbr}`);
-  $('loc-meta').textContent = meta.join(' · ');
-
-  const back = new URLSearchParams({ lat: lat.toFixed(4), lon: lon.toFixed(4) });
-  if (placeName) back.set('name', placeName);
-  /** @type {HTMLAnchorElement} */ ($('compare-link')).href = `./?${back}`;
-  document.title = `${model.label} · ${placeName || fmtCoords(lat, lon)} · Point Forecast`;
-}
-
-function renderUnits() {
-  $('units-control').replaceChildren(
-    segmented(
-      [
-        ['metric', 'Metric'],
-        ['imperial', 'Imperial'],
-      ],
-      settings.units,
-      (v) => {
-        saveSettings({ units: /** @type {'metric' | 'imperial'} */ (v) });
-        renderUnits();
-        load();
-      },
-      'Units',
-    ),
-  );
+  if (!point) return;
+  renderPlace(point, detail);
+  /** @type {HTMLAnchorElement} */ ($('compare-link')).href = pageHref('./', point);
+  document.title = `${model.label} · ${point.name || fmtCoords(point.lat, point.lon)} · Point Forecast`;
 }
 
 function renderRange() {
-  if (!detail) return;
-  const totalDays = detail.times.length / 24;
-  /** @type {[string, string][]} */
-  const options = RANGES.filter((d) => d < totalDays).map((d) => [String(d), `${d} days`]);
-  options.push(['all', `All (${Math.round(totalDays * 10) / 10} days)`]);
-  const current = options.some(([v]) => v === settings.detailRange) ? settings.detailRange : 'all';
-  $('range-control').replaceChildren(
-    segmented(
-      options,
-      current,
-      (v) => {
-        saveSettings({ detailRange: v });
-        renderRange();
-        renderCharts();
-      },
-      'Forecast range',
-    ),
-  );
-}
-
-/**
- * @param {string} msg
- * @param {boolean} [isError]
- * @param {boolean} [retryable] Show a Retry button with the error
- */
-function setStatus(msg, isError = false, retryable = true) {
-  const el = $('status');
-  el.replaceChildren();
-  el.hidden = !msg;
-  el.classList.toggle('error', isError);
-  if (!msg) return;
-  el.append(document.createTextNode(msg));
-  if (isError && retryable && model && validPoint) {
-    const retry = document.createElement('button');
-    retry.type = 'button';
-    retry.textContent = 'Retry';
-    retry.addEventListener('click', load);
-    el.append(' ', retry);
-  }
+  if (detail) renderRangeAll(detail.times.length, 'detailRange', renderCharts);
 }
 
 /**
@@ -142,32 +76,28 @@ function renderRun() {
     el.hidden = true;
     return;
   }
-  const { init, available, interval } = runInfo;
-  const now = Date.now() / 1000;
-  /** @param {number} t Unix seconds -> pseudo-UTC ms in the location's time zone */
-  const local = (t) => (t + detail.utcOffset) * 1000;
-  const utcHour = String(new Date(init * 1000).getUTCHours()).padStart(2, '0');
+  const r = runInfo;
+  const { now, stale } = runState(r);
   const tz = detail.tzAbbr;
-  el.replaceChildren(
-    `Model run: ${fmtDateTime(local(init))} ${tz} (${utcHour} UTC) · ${fmtAge(now - init)} ago · published ${fmtAge(now - available)} ago`,
-  );
-  // Overdue: no newer run for two update intervals plus a typical publishing delay.
-  if (now - init > 2 * interval + 6 * 3600) {
+  const start = fmtRunStart(r, detail.utcOffset, tz);
+  el.replaceChildren(`Model run: ${start} · ${fmtAge(now - r.init)} ago · published ${fmtAge(now - r.available)} ago`);
+  if (stale) {
     const warn = document.createElement('span');
     warn.className = 'run-stale';
     warn.textContent = ' · may be out of date';
     el.append(warn);
   }
   el.title = [
-    `${model.label} run started ${fmtDateTime(local(init))} ${tz} (${utcHour} UTC).`,
-    `Open-Meteo finished publishing it at ${fmtClock(local(available))} ${tz}.`,
-    `New runs every ${Math.round(interval / 3600)} h.`,
+    `${model.label} run started ${start}.`,
+    `Open-Meteo finished publishing it at ${fmtClock(localMs(r.available, detail.utcOffset))} ${tz}.`,
+    `New runs every ${Math.round(r.interval / 3600)} h.`,
   ].join('\n');
   el.hidden = false;
 }
 
 async function load() {
-  if (!model || !validPoint) return;
+  if (!model || !point) return;
+  const isLatest = newRequest();
   // Run time loads alongside the forecast and never blocks it.
   fetchRunInfo(model.meta).then((r) => {
     runInfo = r;
@@ -176,27 +106,28 @@ async function load() {
   setStatus(detail ? '' : 'Loading forecast…');
   $('detail-charts').classList.add('loading');
   try {
-    detail = await fetchModelDetail(lat, lon, model.id, settings.units);
+    const result = await fetchModelDetail(point.lat, point.lon, model.id, settings.units);
+    if (!isLatest()) return; // a newer load (e.g. a units change) has started
+    detail = result;
     setStatus('');
     renderHeader();
     renderRun();
     renderRange();
     renderCharts();
   } catch (e) {
+    if (!isLatest()) return;
     const err = /** @type {Error & { retryable?: boolean }} */ (e);
-    setStatus(err.message || 'Something went wrong loading the forecast.', true, err.retryable !== false);
+    setStatus(err.message || 'Something went wrong loading the forecast.', {
+      error: true,
+      onRetry: err.retryable !== false ? load : undefined,
+    });
   } finally {
-    $('detail-charts').classList.remove('loading');
+    if (isLatest()) $('detail-charts').classList.remove('loading');
   }
 }
 
-/**
- * Add a chart group and keep its charts for later cleanup.
- * @param {Parameters<typeof addPaneGroup>} args
- */
-function addGroup(...args) {
-  charts.push(...addPaneGroup(...args));
-}
+// ---------------------------------------------------------------------------
+// Charts
 
 function destroyCharts() {
   charts.forEach((c) => c.destroy());
@@ -205,30 +136,40 @@ function destroyCharts() {
 
 function renderCharts() {
   if (!detail) return;
-  const d = detail;
   destroyCharts();
   const container = $('detail-charts');
   container.replaceChildren();
+  const c = chartContext(detail);
+  for (const build of [temperatureGroup, precipGroup, cloudGroup, windGroup, instabilityGroup, solarGroup]) {
+    const g = build(c);
+    if (g) charts.push(...addGroup(container, g.title, g.panes, c.xs, g.note));
+  }
+}
 
-  const total = d.times.length;
-  const n = settings.detailRange === 'all' ? total : Math.min(total, Number(settings.detailRange) * 24);
+/** @param {any[]} list Datasets, with null for series the model doesn't have */
+const present = (list) => list.filter(Boolean);
+
+/**
+ * What the chart groups need: the shown hours, the model's values for them, units, and series builders.
+ * @param {ModelDetail} d
+ */
+function chartContext(d) {
+  const n = rangeHours(d.times.length, settings.detailRange);
   const xs = d.times.slice(0, n).map(toMs);
   const dot = dotStyle(n / 24);
   const surface = cssVar('--surface');
   const imperial = settings.units === 'imperial';
-  /** @param {string} k */
+  /** @param {string} k @returns {Values | null} */
   const V = (k) => (d.vars[k] ? d.vars[k].slice(0, n) : null);
-  /** @param {string} k @param {string} fallback */
-  const U = (k, fallback) => d.units[k] || fallback;
-  /** @param {string} name */
-  const col = (name) => cssVar(`--wx-${name}`);
-  /** @param {(number | null)[]} vals */
-  const pts = (vals) => xs.map((x, i) => ({ x, y: vals[i] ?? null }));
+  /** @param {string} v */
+  const U = (v) => unitFor(d.units, v, settings.units);
+  /** @param {Values} vals */
+  const pts = (vals) => points(xs, vals);
 
   /**
-   * Line series with SpotWX-style hollow dots.
+   * Line series with SpotWX-style hollow dots (null when the model doesn't have the variable).
    * @param {string} label
-   * @param {(number | null)[] | null} vals
+   * @param {Values | null} vals
    * @param {string} color
    * @param {string} unit
    * @param {Record<string, any>} [extra]
@@ -258,7 +199,7 @@ function renderCharts() {
   /**
    * Filled area series (SpotWX areaspline).
    * @param {string} label
-   * @param {(number | null)[] | null} vals
+   * @param {Values | null} vals
    * @param {string} color
    * @param {string} unit
    * @param {Record<string, any>} [extra]
@@ -271,13 +212,6 @@ function renderCharts() {
       $kind: 'area',
       ...extra,
     });
-
-  /** @param {any[]} list */
-  const present = (list) => list.filter(Boolean);
-  const tUnit = U('temperature_2m', imperial ? '°F' : '°C');
-  const wUnit = U('wind_speed_10m', imperial ? 'mph' : 'km/h');
-  const pUnit = U('precipitation', imperial ? 'in' : 'mm');
-  const sUnit = U('snowfall', imperial ? 'in' : 'cm');
 
   // Pressure levels: label with the level's typical height over the shown range, and give the
   // exact height for the hovered hour in the tooltip. (Heights vary with the weather.)
@@ -297,11 +231,21 @@ function renderCharts() {
     return (/** @type {number} */ i) => (hts && hts[i] !== null ? ` at ${fmtHeight(hts[i] ?? 0)}` : '');
   };
 
-  // 1. Temperature & humidity -------------------------------------------------
-  addGroup(
-    container,
-    'Temperature & humidity',
-    [
+  return { xs, dot, imperial, V, U, pts, line, area, levelLabel, levelExtra };
+}
+
+/** @typedef {ReturnType<typeof chartContext>} Ctx */
+
+/**
+ * 1. Temperature & humidity.
+ * @param {Ctx} c
+ * @returns {GroupSpec}
+ */
+function temperatureGroup({ imperial, V, U, line, area, dot, levelLabel, levelExtra }) {
+  const tUnit = U('temperature_2m');
+  return {
+    title: 'Temperature & humidity',
+    panes: [
       {
         yTitle: `Temperature (${tUnit})`,
         ref: { value: imperial ? 32 : 0, label: imperial ? '32°F' : '0°C' },
@@ -324,92 +268,101 @@ function renderCharts() {
         datasets: present([area('Relative humidity', V('relative_humidity_2m'), col('rh'), '%', { $decimals: 0 })]),
       },
     ],
-    xs,
-  );
+  };
+}
 
-  // 2. Precipitation & clouds -------------------------------------------------
+/**
+ * 2. Precipitation & clouds: hourly rain/snow bars, running totals, and total cloud cover.
+ * @param {Ctx} c
+ * @returns {GroupSpec | null}
+ */
+function precipGroup({ imperial, V, U, pts, line, area }) {
   const precip = V('precipitation');
+  if (!precip) return null;
   const rainH = V('rain');
   const showers = V('showers');
   const snowCm = V('snowfall');
-  if (precip) {
-    // Rain = rain + showers (liquid). Snow bar = remaining water equivalent, so the stacked bar
-    // height equals the model's total precipitation for the hour.
-    const rainLiquid = precip.map((p, i) => (p === null ? null : (rainH?.[i] ?? 0) + (showers?.[i] ?? 0)));
-    const snowWater = precip.map((p, i) => (p === null ? null : Math.max(0, p - (rainLiquid[i] ?? 0))));
-    let tr = 0;
-    let ts = 0;
-    const totalRain = rainLiquid.map((v) => (v === null ? null : (tr += v)));
-    const totalSnow = (snowCm || []).map((v) => (v === null ? null : (ts += v)));
-    const pDec = imperial ? 2 : 1;
-    const bar = (/** @type {string} */ label, /** @type {(number|null)[]} */ vals, /** @type {string} */ color, extra = {}) => ({
-      type: 'bar',
-      label,
-      data: pts(vals),
-      $color: color,
-      $unit: pUnit,
-      $decimals: pDec,
-      $kind: 'bar',
-      backgroundColor: color,
-      borderWidth: 0,
-      barPercentage: 1,
-      categoryPercentage: 0.85,
-      stack: 'hourly',
-      ...extra,
-    });
-    addGroup(
-      container,
-      'Precipitation & clouds',
-      [
-        {
-          yTitle: `Precip (${pUnit}${snowCm ? ` / ${sUnit} snow` : ''})`,
-          stacked: true,
-          beginAtZero: true,
-          datasets: present([
-            bar('Rain (hourly)', rainLiquid, col('rain')),
-            bar('Snow (hourly, water equiv.)', snowWater, col('snow'), {
-              $extra: (/** @type {number} */ i) => (snowCm && snowCm[i] ? ` (${num(snowCm[i], 1)} ${sUnit} of snow)` : ''),
-            }),
-            line('Total rain', totalRain, col('rain'), pUnit, {
-              stack: 'tr',
-              $decimals: pDec,
+  const pUnit = U('precipitation');
+  const sUnit = U('snowfall');
+  const pDec = imperial ? 2 : 1;
+
+  // Rain = rain + showers (liquid). Snow bar = remaining water equivalent, so the stacked bar
+  // height equals the model's total precipitation for the hour.
+  const rainLiquid = precip.map((p, i) => (p === null ? null : (rainH?.[i] ?? 0) + (showers?.[i] ?? 0)));
+  const snowWater = precip.map((p, i) => (p === null ? null : Math.max(0, p - (rainLiquid[i] ?? 0))));
+
+  /** @param {string} label @param {Values} vals @param {string} color @param {Record<string, any>} [extra] */
+  const bar = (label, vals, color, extra = {}) => ({
+    type: 'bar',
+    label,
+    data: pts(vals),
+    $color: color,
+    $unit: pUnit,
+    $decimals: pDec,
+    $kind: 'bar',
+    backgroundColor: color,
+    borderWidth: 0,
+    barPercentage: 1,
+    categoryPercentage: 0.85,
+    stack: 'hourly',
+    ...extra,
+  });
+
+  return {
+    title: 'Precipitation & clouds',
+    note: imperial ? '' : 'Snow totals in cm, everything else in mm',
+    panes: [
+      {
+        yTitle: `Precip (${pUnit}${snowCm ? ` / ${sUnit} snow` : ''})`,
+        stacked: true,
+        beginAtZero: true,
+        datasets: present([
+          bar('Rain (hourly)', rainLiquid, col('rain')),
+          bar('Snow (hourly, water equiv.)', snowWater, col('snow'), {
+            $extra: (/** @type {number} */ i) => (snowCm && snowCm[i] ? ` (${num(snowCm[i], 1)} ${sUnit} of snow)` : ''),
+          }),
+          line('Total rain', accumulate(rainLiquid), col('rain'), pUnit, {
+            stack: 'tr',
+            $decimals: pDec,
+            borderWidth: 2,
+            pointRadius: 0,
+            fill: 'origin',
+            backgroundColor: `${col('rain')}1f`,
+            $kind: 'area',
+          }),
+          snowCm &&
+            line('Total snow', accumulate(snowCm), col('snow-line'), sUnit, {
+              stack: 'ts',
               borderWidth: 2,
               pointRadius: 0,
               fill: 'origin',
-              backgroundColor: `${col('rain')}1f`,
+              backgroundColor: `${col('snow')}33`,
               $kind: 'area',
             }),
-            snowCm &&
-              line('Total snow', totalSnow, col('snow-line'), sUnit, {
-                stack: 'ts',
-                borderWidth: 2,
-                pointRadius: 0,
-                fill: 'origin',
-                backgroundColor: `${col('snow')}33`,
-                $kind: 'area',
-              }),
-          ]),
-        },
-        {
-          yTitle: 'Cloud (%)',
-          height: 110,
-          min: 0,
-          max: 100,
-          datasets: present([
-            area('Cloud cover', V('cloud_cover'), col('cloud'), '%', { pointRadius: 0, backgroundColor: `${col('cloud')}80`, $decimals: 0 }),
-          ]),
-        },
-      ],
-      xs,
-      imperial ? '' : 'Snow totals in cm, everything else in mm',
-    );
-  }
+        ]),
+      },
+      {
+        yTitle: 'Cloud (%)',
+        height: 110,
+        min: 0,
+        max: 100,
+        datasets: present([
+          area('Cloud cover', V('cloud_cover'), col('cloud'), '%', { pointRadius: 0, backgroundColor: `${col('cloud')}80`, $decimals: 0 }),
+        ]),
+      },
+    ],
+  };
+}
 
-  // 3. Clouds (SpotWX "Clouds" chart) -----------------------------------------
-  // High / Middle / Low layers as thin grey panes, then a height pane (cloud base, cloud top,
-  // freezing level), then visibility. Height/visibility panes only appear where the model has data.
-  const hUnit = U('cloud_base', U('freezing_level_height', imperial ? 'ft' : 'm'));
-  /** @param {string} label @param {string} variable */
+/**
+ * 3. Clouds (SpotWX "Clouds" chart): High / Middle / Low layers as thin grey panes, then a height pane
+ * (cloud base, cloud top, freezing level), then visibility. Panes only appear where the model has data.
+ * @param {Ctx} c
+ * @returns {GroupSpec}
+ */
+function cloudGroup({ imperial, V, U, line, area, dot }) {
+  const hUnit = V('cloud_base') ? U('cloud_base') : U('freezing_level_height');
+  /** @param {string} label @param {string} variable @returns {PaneSpec} */
   const layerPane = (label, variable) => ({
     yTitle: label,
     height: 52,
@@ -428,22 +381,23 @@ function renderCharts() {
   });
   // Base/top are reported as 0 when there's no cloud; leave gaps there (like SpotWX) instead.
   const totalCloud = V('cloud_cover');
-  /** @param {(number | null)[] | null} vals */
+  /** @param {Values | null} vals */
   const whenCloudy = (vals) => vals && vals.map((v, i) => (totalCloud && (totalCloud[i] ?? 0) < 5 ? null : v));
   // The model also reports a 0 m top under a real base; a top at/below the base isn't physical.
   const baseVals = V('cloud_base');
+  const topVals = V('cloud_top');
   const cloudTop = whenCloudy(
-    (V('cloud_top') || null) &&
-      /** @type {(number | null)[]} */ (V('cloud_top')).map((t, i) =>
-        t === null || t <= 0 || (baseVals && baseVals[i] !== null && t <= (baseVals[i] ?? 0)) ? null : t,
-      ),
+    topVals &&
+      topVals.map((t, i) => (t === null || t <= 0 || (baseVals && baseVals[i] !== null && t <= (baseVals[i] ?? 0)) ? null : t)),
   );
+  // Visibility comes in m (metric) or ft (imperial); show km or miles.
   const visRaw = V('visibility');
-  const visKm = visRaw && visRaw.map((v) => (v === null ? null : imperial ? v / 5280 : v / 1000));
-  addGroup(
-    container,
-    'Clouds',
-    [
+  const visUnit = imperial ? 'mi' : 'km';
+  const vis = visRaw && visRaw.map((v) => (v === null ? null : imperial ? v / 5280 : v / 1000));
+
+  return {
+    title: 'Clouds',
+    panes: [
       layerPane('High', 'cloud_cover_high'),
       layerPane('Middle', 'cloud_cover_mid'),
       layerPane('Low', 'cloud_cover_low'),
@@ -452,7 +406,7 @@ function renderCharts() {
         height: 150,
         beginAtZero: true,
         datasets: present([
-          line('Cloud base', whenCloudy(V('cloud_base')), col('cloudbase'), hUnit, { $decimals: 0, borderWidth: 1.75 }),
+          line('Cloud base', whenCloudy(baseVals), col('cloudbase'), hUnit, { $decimals: 0, borderWidth: 1.75 }),
           line('Cloud top', cloudTop, col('cloudbase'), hUnit, {
             $decimals: 0,
             borderWidth: 1.75,
@@ -460,28 +414,34 @@ function renderCharts() {
             pointStyle: 'triangle',
             pointRadius: dot.r + 1,
           }),
-          line('Freezing level ❄', V('freezing_level_height'), col('freeze'), U('freezing_level_height', hUnit), {
+          line('Freezing level ❄', V('freezing_level_height'), col('freeze'), U('freezing_level_height'), {
             $short: 'Freezing level',
             $decimals: 0,
           }),
         ]),
       },
       {
-        yTitle: `Visibility (${imperial ? 'mi' : 'km'})`,
+        yTitle: `Visibility (${visUnit})`,
         height: 80,
         beginAtZero: true,
-        datasets: present([line('Visibility', visKm, col('vis'), imperial ? 'mi' : 'km', { $decimals: 1, pointRadius: 0 })]),
+        datasets: present([line('Visibility', vis, col('vis'), visUnit, { $decimals: 1, pointRadius: 0 })]),
       },
     ],
-    xs,
-  );
+  };
+}
 
-  // 4. Wind & pressure ---------------------------------------------------------
+/**
+ * 4. Wind & pressure: 10 m wind with direction arrows, gusts, upper-level winds, sea-level pressure.
+ * @param {Ctx} c
+ * @returns {GroupSpec}
+ */
+function windGroup({ V, U, line, area, dot, levelLabel, levelExtra }) {
+  const wUnit = U('wind_speed_10m');
   const dirs = V('wind_direction_10m');
-  addGroup(
-    container,
-    'Wind & pressure',
-    [
+  return {
+    title: 'Wind & pressure',
+    note: 'Arrows show where the wind is blowing to',
+    panes: [
       {
         yTitle: `Wind (${wUnit})`,
         beginAtZero: true,
@@ -502,15 +462,19 @@ function renderCharts() {
         datasets: present([line('Sea-level pressure', V('pressure_msl'), col('pressure'), 'hPa', { pointRadius: 0 })]),
       },
     ],
-    xs,
-    'Arrows show where the wind is blowing to',
-  );
+  };
+}
 
-  // 5. Extras (only where the model provides them) ---------------------------
-  addGroup(
-    container,
-    'Instability',
-    [
+/**
+ * 5. Instability (only where the model provides it).
+ * @param {Ctx} c
+ * @returns {GroupSpec}
+ */
+function instabilityGroup({ V, line, area }) {
+  return {
+    title: 'Instability',
+    note: 'Higher CAPE / negative lifted index = more potential for thunderstorms',
+    panes: [
       {
         yTitle: 'CAPE (J/kg)',
         height: 160,
@@ -524,14 +488,18 @@ function renderCharts() {
         datasets: present([line('Lifted index', V('lifted_index'), col('li'), '', { $decimals: 1 })]),
       },
     ],
-    xs,
-    'Higher CAPE / negative lifted index = more potential for thunderstorms',
-  );
+  };
+}
 
-  addGroup(
-    container,
-    'Solar radiation',
-    [
+/**
+ * 6. Solar radiation.
+ * @param {Ctx} c
+ * @returns {GroupSpec}
+ */
+function solarGroup({ V, area }) {
+  return {
+    title: 'Solar radiation',
+    panes: [
       {
         yTitle: 'Shortwave (W/m²)',
         height: 150,
@@ -539,18 +507,17 @@ function renderCharts() {
         datasets: present([area('Shortwave radiation', V('shortwave_radiation'), col('sun'), 'W/m²', { $decimals: 0, pointRadius: 0 })]),
       },
     ],
-    xs,
-  );
+  };
 }
 
 // ---------------------------------------------------------------------------
 // Startup
 
 function init() {
-  renderUnits();
-  if (!model || !validPoint) {
+  renderUnits(load);
+  if (!model || !point) {
     $('model-title').textContent = 'Model not found';
-    setStatus('This link is missing a valid model or location. Go back to the comparison page and click a model.', true);
+    setStatus('This link is missing a valid model or location. Go back to the comparison page and click a model.', { error: true });
     return;
   }
   renderHeader();
