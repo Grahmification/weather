@@ -2,7 +2,7 @@
 // App entry point: wires the map, location sources, presets, settings, and charts.
 
 import { MODELS, MODEL_FILTERS, RANGES, TIER_LABELS, FEATURES } from './config.js';
-import { fetchForecast, fetchGridCell, fetchRunInfo } from './api.js';
+import { fetchForecast, fetchGridCell, fetchRunInfo, reverseGeocode } from './api.js';
 import { fmtCoords, fmtAge, fmtAgeShort, fmtClock } from './format.js';
 import { settings, saveSettings } from './settings.js';
 import { initMap, setMarker, setGridCells, addGridCellToggle } from './map.js';
@@ -62,17 +62,39 @@ const newRequest = latestRequest();
  * @param {{ pan?: boolean }} [opts]
  */
 function selectLocation(loc, opts = {}) {
-  current = { lat: loc.lat, lon: loc.lon, name: loc.name || '' };
+  // An unnamed point (map tap, device location) takes the name of a saved location close by.
+  const name = loc.name || nearbyPreset(loc.lat, loc.lon)?.name || '';
+  current = { lat: loc.lat, lon: loc.lon, name };
   setMarker(current.lat, current.lon, opts.pan !== false);
   setGridCells([]); // the old point's cells; redrawn once the new forecast is in
-  writeUrl(current, !!current.name);
-  el.mapsLink.search = location.search; // open the map page at this location
-  el.ensLink.search = location.search; // and the ensemble page
-  saveSettings({ lastLocation: current });
+  storeLocation();
   el.prompt.hidden = true;
   el.content.hidden = false;
   renderHeader();
   load();
+  if (!name) nameFromMap(current);
+}
+
+/** Put the current location in the URL, the links to the other pages, and settings. */
+function storeLocation() {
+  if (!current) return;
+  writeUrl(current, !!current.name);
+  el.mapsLink.search = location.search; // open the map page at this location
+  el.ensLink.search = location.search; // and the ensemble page
+  saveSettings({ lastLocation: current });
+}
+
+/**
+ * Name an unnamed location after the place it's in (OpenStreetMap), unless another location
+ * has been picked in the meantime.
+ * @param {Location} loc
+ */
+async function nameFromMap(loc) {
+  const name = await reverseGeocode(loc.lat, loc.lon);
+  if (!name || current !== loc || loc.name) return;
+  loc.name = name;
+  storeLocation();
+  renderHeader();
 }
 
 async function load() {
@@ -429,6 +451,42 @@ function findPresetAt(lat, lon) {
   return listPresets().find((p) => Math.abs(p.lat - lat) < 1e-4 && Math.abs(p.lon - lon) < 1e-4) || null;
 }
 
+/** How close (km) a picked point must be to a saved location to borrow its name. */
+const PRESET_NAME_KM = 5;
+
+/**
+ * The closest saved location within PRESET_NAME_KM of a point.
+ * @param {number} lat
+ * @param {number} lon
+ */
+function nearbyPreset(lat, lon) {
+  let best = null;
+  let bestKm = PRESET_NAME_KM;
+  for (const p of listPresets()) {
+    const km = distanceKm(lat, lon, p.lat, p.lon);
+    if (km <= bestKm) {
+      best = p;
+      bestKm = km;
+    }
+  }
+  return best;
+}
+
+/**
+ * Great-circle distance in km.
+ * @param {number} lat1
+ * @param {number} lon1
+ * @param {number} lat2
+ * @param {number} lon2
+ */
+function distanceKm(lat1, lon1, lat2, lon2) {
+  const rad = Math.PI / 180;
+  const a =
+    Math.sin(((lat2 - lat1) * rad) / 2) ** 2 +
+    Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(((lon2 - lon1) * rad) / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.sqrt(a));
+}
+
 function renderPresets() {
   const presets = listPresets();
   const def = getDefaultPreset();
@@ -517,8 +575,7 @@ function init() {
     if (!name || !name.trim()) return;
     addPreset(name, current.lat, current.lon);
     current.name = name.trim();
-    writeUrl(current, true);
-    saveSettings({ lastLocation: current });
+    storeLocation();
     renderHeader();
   });
 

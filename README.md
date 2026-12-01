@@ -44,7 +44,7 @@ Then open http://localhost:8000. VS Code's Live Server extension also works: ope
 | `src/maps.html` | Weather map page (GeoMet radar and HRDPS layers) |
 | `src/css/style.css` | Layout, theme tokens, responsive rules |
 | `src/js/config.js` | Model list, variables, defaults |
-| `src/js/api.js` | Open-Meteo forecast and geocoding requests and parsing |
+| `src/js/api.js` | Open-Meteo forecast and geocoding requests and parsing; Nominatim reverse geocoding |
 | `src/js/chartkit.js` | Shared chart pieces: time axis, day labels, crosshair |
 | `src/js/charts.js` | Comparison charts |
 | `src/js/detail.js` | Detail page |
@@ -64,3 +64,4 @@ Then open http://localhost:8000. VS Code's Live Server extension also works: ope
 - Model data from Environment and Climate Change Canada, NOAA and ECMWF.
 - Map overlays: Data Source: [Environment and Climate Change Canada](https://eccc-msc.github.io/open-data/licence/readme_en/) (MSC GeoMet).
 - Map tiles © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors.
+- Names for points picked on the map: [Nominatim](https://nominatim.org/) (OpenStreetMap data, about one request per second allowed).
