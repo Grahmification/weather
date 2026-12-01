@@ -142,7 +142,7 @@ function renderCharts() {
   const container = $('detail-charts');
   container.replaceChildren();
   const c = chartContext(detail);
-  for (const build of [temperatureGroup, precipGroup, cloudGroup, windGroup, instabilityGroup, solarGroup]) {
+  for (const build of [temperatureGroup, precipGroup, cloudGroup, windGroup, instabilityGroup]) {
     const g = build(c);
     if (g) charts.push(...addGroup(container, g.title, g.panes, c.xs, g.note));
   }
@@ -239,14 +239,14 @@ function chartContext(d) {
 /** @typedef {ReturnType<typeof chartContext>} Ctx */
 
 /**
- * 1. Temperature & humidity.
+ * 1. Temperature, humidity & solar radiation.
  * @param {Ctx} c
  * @returns {GroupSpec}
  */
 function temperatureGroup({ imperial, V, U, line, area, dot, levelLabel, levelExtra }) {
   const tUnit = U('temperature_2m');
   return {
-    title: 'Temperature & humidity',
+    title: 'Temperature, humidity & sun',
     panes: [
       {
         yTitle: `Temperature (${tUnit})`,
@@ -268,6 +268,12 @@ function temperatureGroup({ imperial, V, U, line, area, dot, levelLabel, levelEx
         min: 0,
         max: 100,
         datasets: present([area('Relative humidity', V('relative_humidity_2m'), col('rh'), '%', { $decimals: 0 })]),
+      },
+      {
+        yTitle: 'Solar (W/m²)',
+        height: 110,
+        beginAtZero: true,
+        datasets: present([area('Shortwave radiation', V('shortwave_radiation'), col('sun'), 'W/m²', { $decimals: 0, pointRadius: 0 })]),
       },
     ],
   };
@@ -488,25 +494,6 @@ function instabilityGroup({ V, line, area }) {
         height: 120,
         ref: { value: 0 },
         datasets: present([line('Lifted index', V('lifted_index'), col('li'), '', { $decimals: 1 })]),
-      },
-    ],
-  };
-}
-
-/**
- * 6. Solar radiation.
- * @param {Ctx} c
- * @returns {GroupSpec}
- */
-function solarGroup({ V, area }) {
-  return {
-    title: 'Solar radiation',
-    panes: [
-      {
-        yTitle: 'Shortwave (W/m²)',
-        height: 150,
-        beginAtZero: true,
-        datasets: present([area('Shortwave radiation', V('shortwave_radiation'), col('sun'), 'W/m²', { $decimals: 0, pointRadius: 0 })]),
       },
     ],
   };

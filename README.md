@@ -22,11 +22,11 @@ Then open http://localhost:8000. VS Code's Live Server extension also works: ope
 - Freezing level ❄ chart, and a cloud base ☁ pane under cloud cover, from the models that provide them
 - Pinned sidebar (bottom drawer on phones) with the range selector and model list: forecast length/resolution badges, ❄/☁ icons, hover descriptions, hover-to-highlight. Models without data at the point are greyed out.
 - **Single-model detail page** (`model.html`): click a model in the sidebar (the checkbox still toggles it). SpotWX-style stacked panes sharing one time axis, in this order:
-  1. Temperature & humidity: temp, dew point, feels like, plus wet bulb and 925/850 hPa temps (hidden by default; legends show each level's typical height); RH pane below.
+  1. Temperature, humidity & sun: temp, dew point, feels like, plus wet bulb and 925/850 hPa temps (hidden by default; legends show each level's typical height); RH and solar radiation panes below.
   2. Precipitation & clouds: hourly bars split rain/snow, running totals, cloud cover pane below.
   3. Clouds: High / Middle / Low layer panes, then a height pane (cloud base, cloud top, freezing level) and visibility, where the model provides them.
   4. Wind & pressure: 10 m wind area, gust dots, 925/850 hPa winds, direction arrows; pressure pane below.
-  5. Instability (CAPE, lifted index) and solar radiation.
+  5. Instability (CAPE, lifted index).
 
   Clickable legends toggle series.
 - **Weather map page** (`maps.html`, the "Maps" button): Environment and Climate Change Canada GeoMet layers on one timeline, with radar for the last 3 h, then HRDPS forecast hours to +48 h. Layers: radar rain or snow, HRDPS precipitation rate, cloud cover and temperature, plus optional wind arrows. Play/step controls, opacity, legends. Click the map, then "Compare models here" to go back to the comparison for that spot.
