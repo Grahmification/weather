@@ -181,6 +181,7 @@ export const DETAIL_VARS = [
 /**
  * @typedef {Object} EnsembleDef
  * @property {string} id       Open-Meteo Ensemble API model ID
+ * @property {string} meta     Open-Meteo dataset name for run-time metadata (/data/<meta>/static/meta.json)
  * @property {string} label
  * @property {string} agency
  * @property {number} members  Including the control run
@@ -197,15 +198,15 @@ export const DETAIL_VARS = [
  */
 export const ENSEMBLES = [
   {
-    id: 'gem_global_ensemble', label: 'GEPS', agency: 'ECCC', members: 21, range: '16d', res: '25km',
+    id: 'gem_global_ensemble', meta: 'cmc_gem_geps', label: 'GEPS', agency: 'ECCC', members: 21, range: '16d', res: '25km',
     about: "Environment Canada's global ensemble: a control run plus 20 runs with slightly different starting conditions. Updated every 12 hours.",
   },
   {
-    id: 'ncep_gefs_seamless', label: 'GEFS', agency: 'NOAA', members: 31, range: '16d', res: '25–50km',
+    id: 'ncep_gefs_seamless', meta: 'ncep_gefs025', label: 'GEFS', agency: 'NOAA', members: 31, range: '16d', res: '25–50km',
     about: "NOAA's global ensemble: a control run plus 30 perturbed runs (0.25° for 10 days, then 0.5°). Updated every 6 hours.",
   },
   {
-    id: 'ecmwf_ifs025_ensemble', label: 'ECMWF ENS', agency: 'ECMWF', members: 51, range: '15d', res: '25km',
+    id: 'ecmwf_ifs025_ensemble', meta: 'ecmwf_ifs025_ensemble', label: 'ECMWF ENS', agency: 'ECMWF', members: 51, range: '15d', res: '25km',
     about: "ECMWF's ensemble: a control run plus 50 perturbed runs. Updated every 6 hours.",
   },
 ];

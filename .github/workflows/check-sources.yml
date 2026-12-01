@@ -1,0 +1,22 @@
+# Weekly check that Open-Meteo and GeoMet still serve everything the site uses.
+# If something is broken or over a week old, the run fails and GitHub emails you.
+# Schedules only run from main; on other branches use "Run workflow" in the Actions tab.
+name: Check data sources
+
+on:
+  schedule:
+    - cron: '0 14 * * 1' # Mondays at 14:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node .github/scripts/check-sources.mjs
