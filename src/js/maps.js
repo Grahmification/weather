@@ -731,6 +731,16 @@ document.addEventListener('click', (e) => {
   }
 });
 
+// Data-source (?) tip: hover/focus open it via CSS; a tap toggles it for touch screens.
+const sourceInfo = $('source-info');
+sourceInfo.querySelector('button')?.addEventListener('click', () => sourceInfo.classList.toggle('open'));
+document.addEventListener('click', (e) => {
+  if (!e.composedPath().includes(sourceInfo)) sourceInfo.classList.remove('open');
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') sourceInfo.classList.remove('open');
+});
+
 // ---------------------------------------------------------------------------
 // Start
 

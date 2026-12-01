@@ -1382,9 +1382,70 @@ a.model-link:hover .model-name {
   font-size: 13px;
 }
 
-.map-credit {
-  margin: 8px 0 0;
-  font-size: 11px;
+/* Layers panel heading with the data-source (?) button on the right. */
+.map-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.info-tip {
+  position: relative;
+}
+
+.info-tip-btn {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid var(--control-border);
+  border-radius: 50%;
+  background: var(--control);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: help;
+}
+
+.info-tip-btn:hover,
+.info-tip.open .info-tip-btn {
+  background: var(--control-hover);
+  color: var(--text-primary);
+}
+
+/* Drops down inside the panel (the panel scrolls, so it would clip anything outside it).
+   The padding-top bridges the gap so the pointer can move onto the link. */
+.info-tip-body {
+  display: none;
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 2;
+  width: 240px;
+  margin: 0;
+  padding: 14px 10px 8px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.info-tip-body::before {
+  content: "";
+  position: absolute;
+  inset: 6px 0 0;
+  z-index: -1;
+  background: var(--surface);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+}
+
+.info-tip:hover .info-tip-body,
+.info-tip:has(:focus-visible) .info-tip-body,
+.info-tip.open .info-tip-body {
+  display: block;
 }
 
 /* Legend colour bar, floating just above the timebar. */
