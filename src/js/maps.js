@@ -6,7 +6,7 @@ import { DEFAULT_VIEW, LOCATION_ZOOM } from './config.js';
 import { fmtCoords } from './format.js';
 import { settings, saveSettings } from './settings.js';
 import { locationFromUrl, initSearch } from './location.js';
-import { $, pageHref } from './page.js';
+import { $, pageHref, initInfoTip } from './page.js';
 import { addRecenterButton } from './map.js';
 import {
   FILL_LAYERS,
@@ -732,15 +732,8 @@ document.addEventListener('click', (e) => {
   }
 });
 
-// Data-source (?) tip: hover/focus open it via CSS; a tap toggles it for touch screens.
-const sourceInfo = $('source-info');
-sourceInfo.querySelector('button')?.addEventListener('click', () => sourceInfo.classList.toggle('open'));
-document.addEventListener('click', (e) => {
-  if (!e.composedPath().includes(sourceInfo)) sourceInfo.classList.remove('open');
-});
-document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') sourceInfo.classList.remove('open');
-});
+// Data-source (?) tip.
+initInfoTip($('source-info'));
 
 // ---------------------------------------------------------------------------
 // Start

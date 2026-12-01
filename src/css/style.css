@@ -1059,10 +1059,39 @@ a.model-link:hover .model-name {
   font-weight: 400;
 }
 
-/* Detail page: latest model run and its age. */
+/* Detail page: latest model run's age, with an (i) tip giving the exact times. */
 .model-run {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
   margin-top: 4px;
   color: var(--text-secondary);
+}
+
+.model-run[hidden] {
+  display: none;
+}
+
+.model-run .info-tip-btn {
+  width: 16px;
+  height: 16px;
+  font-size: 11px;
+  font-family: Georgia, serif;
+  font-style: italic;
+}
+
+.model-run .info-tip-body {
+  width: 280px;
+  text-align: left;
+}
+
+.model-run .info-tip-body p {
+  margin: 0 0 6px;
+}
+
+.model-run .info-tip-body p:last-child {
+  margin-bottom: 0;
 }
 
 .run-stale {
@@ -1195,6 +1224,13 @@ a.model-link:hover .model-name {
 @media (max-width: 600px) {
   .detail-loc {
     text-align: left;
+  }
+  .model-run {
+    justify-content: flex-start;
+  }
+  .model-run .info-tip-body {
+    left: 0;
+    right: auto;
   }
   .detail-model h2 {
     font-size: 20px;
