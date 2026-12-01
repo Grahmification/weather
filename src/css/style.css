@@ -1,5 +1,7 @@
 /* ---------------------------------------------------------------------------
    Theme tokens. Light by default, dark via prefers-color-scheme.
+   Dark backgrounds, text and accent follow the main site (grahmification.github.io, Chirpy theme);
+   light mode only takes its link blue.
    Series colours: validated 8-slot categorical palette (light and dark steps).
    --------------------------------------------------------------------------- */
 :root {
@@ -13,8 +15,8 @@
   --grid-minor: #f3f3f3;
   --axis: #c2c2c2;
   --border: rgba(11, 11, 11, 0.12);
-  --accent: #1b64be;
-  --accent-wash: rgba(37, 125, 224, 0.12);
+  --accent: #0056b2;
+  --accent-wash: rgba(0, 86, 178, 0.1);
   --error: #b42318;
   --warn: #b54708;
   --error-wash: rgba(220, 60, 61, 0.1);
@@ -67,17 +69,17 @@
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --page: #0b0b0b;
-    --surface: #191919;
-    --surface-2: #232323;
-    --text-primary: #efefef;
-    --text-secondary: #9c9c9c;
-    --grid: #303030;
-    --grid-minor: #232323;
-    --axis: #474747;
-    --border: rgba(255, 255, 255, 0.12);
-    --accent: #6aabf1;
-    --accent-wash: rgba(51, 140, 237, 0.18);
+    --page: #1b1b1e;
+    --surface: #27282b;
+    --surface-2: #303136;
+    --text-primary: #d1d1d1;
+    --text-secondary: #9fa2a6;
+    --grid: #3a3b40;
+    --grid-minor: #303135;
+    --axis: #55575d;
+    --border: #35353c;
+    --accent: #8ab4f8;
+    --accent-wash: rgba(138, 180, 248, 0.16);
     --error: #f97066;
     --warn: #fdb022;
     --error-wash: rgba(235, 98, 99, 0.15);
