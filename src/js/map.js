@@ -56,9 +56,8 @@ export function refreshMapSize() {
 /**
  * Draw model grid cells (replacing any drawn before). Pass [] to clear.
  * @param {CellShape[]} cells
- * @param {boolean} [fit] Zoom so every cell is in view
  */
-export function setGridCells(cells, fit = false) {
+export function setGridCells(cells) {
   if (!cellLayer) cellLayer = L.featureGroup().addTo(map);
   cellLayer.clearLayers();
   // Biggest first, so smaller cells stay on top where you can hover them.
@@ -70,7 +69,6 @@ export function setGridCells(cells, fit = false) {
       .bindTooltip(c.label, { sticky: true })
       .addTo(cellLayer);
   }
-  if (fit && cells.length) map.fitBounds(cellLayer.getBounds(), { padding: [24, 24], maxZoom: 13 });
 }
 
 /**
