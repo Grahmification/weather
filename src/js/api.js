@@ -445,3 +445,57 @@ export async function searchPlaces(query, signal) {
     lon: r.longitude,
   }));
 }
+
+// ---------------------------------------------------------------------------
+// Reverse geocoding (name a point picked on the map or from the device location)
+
+const REVERSE_URL = 'https://nominatim.openstreetmap.org/reverse';
+
+/** Nominatim allows about one request per second. */
+const REVERSE_GAP_MS = 1100;
+let lastReverseAt = 0;
+
+/** @type {Map<string, string | null>} */
+const reverseCache = new Map();
+
+/**
+ * A short name for the area containing a point, from OpenStreetMap Nominatim: the city, town
+ * or village it's in, else the rural municipality/county and province/state. Null if there's
+ * nothing useful (e.g. open water) or the lookup fails.
+ * @param {number} lat
+ * @param {number} lon
+ * @returns {Promise<string | null>}
+ */
+export async function reverseGeocode(lat, lon) {
+  const key = `${lat.toFixed(3)},${lon.toFixed(3)}`;
+  if (reverseCache.has(key)) return reverseCache.get(key) ?? null;
+
+  const wait = lastReverseAt + REVERSE_GAP_MS - Date.now();
+  lastReverseAt = Date.now() + Math.max(0, wait);
+  if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+
+  try {
+    const params = new URLSearchParams({
+      format: 'jsonv2',
+      lat: lat.toFixed(4),
+      lon: lon.toFixed(4),
+      zoom: '14', // village level; the address fields below pick the settlement
+      'accept-language': 'en',
+    });
+    const res = await fetch(`${REVERSE_URL}?${params}`);
+    if (!res.ok) return null;
+    const a = (await res.json()).address;
+    let name = null;
+    if (a) {
+      const settlement = a.city || a.town || a.village || a.hamlet;
+      const area = a.municipality || a.county || a.state_district;
+      if (settlement) name = settlement;
+      else if (area) name = [area, a.state].filter(Boolean).join(', ');
+      else if (a.state) name = a.state;
+    }
+    reverseCache.set(key, name);
+    return name;
+  } catch {
+    return null; // network errors aren't cached, so a later pick can try again
+  }
+}

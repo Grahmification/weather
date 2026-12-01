@@ -144,7 +144,7 @@ export function rangeHours(total, range) {
  * @param {{ elevation: number, tzAbbr: string } | null} data
  */
 export function renderPlace(loc, data) {
-  $('loc-name').textContent = loc.name || fmtCoords(loc.lat, loc.lon);
+  $('loc-name').textContent = loc.name || 'Dropped pin'; // the coordinates are on the line below
   const meta = [fmtCoords(loc.lat, loc.lon)];
   if (data) meta.push(`grid elevation ${Math.round(data.elevation)} m`, `times in ${data.tzAbbr}`);
   $('loc-meta').textContent = meta.join(' · ');
