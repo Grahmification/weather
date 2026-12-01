@@ -168,9 +168,8 @@ let cellRequest = 0;
 /**
  * Outline the grid cell of every ticked model with data here (when the map toggle is on).
  * Each model's cell centre needs its own small request; they're cached per point.
- * @param {boolean} [fit] Zoom the map to the cells
  */
-async function updateGridCells(fit = false) {
+async function updateGridCells() {
   const id = ++cellRequest;
   if (!settings.gridCells || !forecast || !current) {
     setGridCells([]);
@@ -187,7 +186,7 @@ async function updateGridCells(fit = false) {
     const c = centres[i];
     if (c) cells.push({ polygon: cellPolygon(m.grid, c[0], c[1]), color: modelColor(m), label: `${m.label} grid cell (${m.res})` });
   });
-  setGridCells(cells, fit);
+  setGridCells(cells);
 }
 
 function renderControls() {
@@ -437,7 +436,7 @@ function renderPresets() {
   if (!presets.length) {
     const li = document.createElement('li');
     li.className = 'muted presets-empty';
-    li.textContent = 'No saved locations yet. Pick a location and use "Save location".';
+    li.textContent = 'No saved locations yet. Pick a location, then use "Save location" below.';
     el.presetsList.append(li);
   }
   for (const p of presets) {
@@ -494,7 +493,7 @@ function init() {
   initMap('map', (lat, lon) => selectLocation({ lat, lon, name: '' }, { pan: false }));
   addGridCellToggle(settings.gridCells, (on) => {
     saveSettings({ gridCells: on });
-    updateGridCells(true);
+    updateGridCells();
   });
 
   initSearch(el.search, el.searchResults, (loc) => selectLocation(loc));

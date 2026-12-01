@@ -32,7 +32,16 @@
         Layers <span aria-hidden="true">▾</span>
       </button>
       <div id="map-panel-body" class="map-panel-body">
-        <h3 class="sidebar-title">Layer</h3>
+        <div class="map-panel-head">
+          <h3 class="sidebar-title">Layer</h3>
+          <div id="source-info" class="info-tip">
+            <button type="button" class="info-tip-btn" aria-label="About the data" aria-describedby="source-info-text">?</button>
+            <p id="source-info-text" class="info-tip-body" role="tooltip">
+              Data Source: <a href="https://eccc-msc.github.io/open-data/licence/readme_en/">Environment and Climate Change Canada</a>
+              (MSC GeoMet). Raw model output and unedited radar, not an official forecast.
+            </p>
+          </div>
+        </div>
         <div id="fill-list" class="layer-list" role="radiogroup" aria-label="Map layer"></div>
         <h3 class="sidebar-title">Overlay</h3>
         <div id="overlay-list" class="layer-list"></div>
@@ -41,10 +50,6 @@
           <input id="opacity" type="range" min="0.2" max="1" step="0.05">
         </label>
         <div id="layer-note" class="status" role="status" hidden></div>
-        <p class="muted small-text map-credit">
-          Data Source: <a href="https://eccc-msc.github.io/open-data/licence/readme_en/">Environment and Climate Change Canada</a>
-          (MSC GeoMet). Raw model output and unedited radar, not an official forecast.
-        </p>
       </div>
     </aside>
 
@@ -52,7 +57,7 @@
 
     <div id="timebar" class="timebar" role="group" aria-label="Map time">
       <button id="step-back" type="button" class="btn small" title="Previous time" aria-label="Previous time">‹</button>
-      <button id="play" type="button" class="btn small play-btn" aria-label="Play">▶</button>
+      <button id="play" type="button" class="btn small primary play-btn" aria-label="Play">▶</button>
       <button id="step-fwd" type="button" class="btn small" title="Next time" aria-label="Next time">›</button>
       <button id="now" type="button" class="btn small" title="Jump to the latest radar image">Now</button>
       <div id="time-track" class="time-track">

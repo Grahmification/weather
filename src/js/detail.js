@@ -6,7 +6,7 @@
 import { MODELS, TIER_LABELS, FEATURES } from './config.js';
 import { fetchModelDetail, fetchRunInfo } from './api.js';
 import { settings } from './settings.js';
-import { toMs, fmtCoords, fmtClock, fmtAge, num } from './format.js';
+import { toMs, fmtCoords, fmtClock, fmtDateTime, fmtAge, num } from './format.js';
 import { cssVar, dotStyle } from './chartkit.js';
 import { lineKey } from './charts.js';
 import { addGroup } from './panes.js';
@@ -67,8 +67,9 @@ function renderRange() {
 }
 
 /**
- * "Model run: Sun Nov 29, 4pm PST (00 UTC) · 7 h ago · published 3 h ago", in the location's time zone
- * like the charts (SpotWX shows the model date the same way). Flags a run that's well overdue.
+ * "Model run: Sun Nov 29, 4pm · 7 h ago · published 3 h ago", in the location's time zone like the
+ * charts (the header already names the zone). The tooltip adds the zone and UTC cycle.
+ * Flags a run that's well overdue.
  */
 function renderRun() {
   const el = $('model-run');
@@ -80,7 +81,8 @@ function renderRun() {
   const { now, stale } = runState(r);
   const tz = detail.tzAbbr;
   const start = fmtRunStart(r, detail.utcOffset, tz);
-  el.replaceChildren(`Model run: ${start} · ${fmtAge(now - r.init)} ago · published ${fmtAge(now - r.available)} ago`);
+  const local = fmtDateTime(localMs(r.init, detail.utcOffset));
+  el.replaceChildren(`Model run: ${local} · ${fmtAge(now - r.init)} ago · published ${fmtAge(now - r.available)} ago`);
   if (stale) {
     const warn = document.createElement('span');
     warn.className = 'run-stale';

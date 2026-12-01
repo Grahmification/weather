@@ -23,6 +23,16 @@
   --now: #d62728;
   --radar-zone: rgba(37, 125, 224, 0.35);
 
+  /* Controls (buttons, inputs): their own fill and a stronger edge so they stand out from the
+     surface they sit on (top bar, timebar). */
+  --control: #eef0f3;
+  --control-hover: #e2e5ea;
+  --control-active: #d6dae0;
+  --control-border: rgba(11, 11, 11, 0.24);
+  --control-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  --input-bg: #ffffff;
+  --on-accent: #ffffff;
+
   /* Model colours: agency family (ECCC cool, NOAA warm, ECMWF purple). Validated
      all-pairs within each tier (line style separates tiers), light and dark. */
   --model-hrdps: #1757ac;
@@ -85,6 +95,14 @@
     --error-wash: rgba(235, 98, 99, 0.15);
     --now: #e8504d;
     --radar-zone: rgba(106, 171, 241, 0.4);
+
+    --control: #3a3b41;
+    --control-hover: #45464d;
+    --control-active: #505159;
+    --control-border: #55565e;
+    --control-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+    --input-bg: #1b1b1e;
+    --on-accent: #1b1b1e;
 
     --model-hrdps: #4d8ff0;
     --model-rdps: #12a9b9;
@@ -194,12 +212,16 @@ button {
   align-items: center;
   gap: 6px;
   padding: 6px 12px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   border-radius: var(--radius);
-  background: var(--surface);
+  background: var(--control);
+  box-shadow: var(--control-shadow);
+  color: var(--text-primary);
+  font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
   list-style: none;
+  transition: background-color 0.12s, border-color 0.12s;
 }
 
 .btn::-webkit-details-marker {
@@ -211,7 +233,25 @@ a.btn {
 }
 
 .btn:hover:not(:disabled) {
-  background: var(--surface-2);
+  background: var(--control-hover);
+}
+
+.btn:active:not(:disabled),
+.menu[open] > summary.btn {
+  background: var(--control-active);
+  box-shadow: none;
+}
+
+/* Primary action: accent fill (e.g. the map Play button). */
+.btn.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.btn.primary:hover:not(:disabled),
+.btn.primary:active:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 85%, var(--text-primary));
 }
 
 .btn:disabled {
@@ -232,7 +272,7 @@ a.btn {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  padding: 8px 12px;
+  padding: 5px 12px;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
   position: relative;
@@ -244,20 +284,72 @@ a.btn {
   margin-right: 8px;
 }
 
+/* Icons and short labels that only appear on phones (see Small screens). */
+.mobile-only,
+.label-short {
+  display: none;
+}
+
+.btn-icon {
+  flex: none;
+}
+
+/* Compact controls in the top bar to keep it short. */
+.topbar .btn {
+  padding: 3px 10px;
+  font-size: 14px;
+}
+
+.topbar .segmented button {
+  padding: 3px 9px;
+}
+
 .search {
   position: relative;
   flex: 1 1 200px;
   max-width: 360px;
 }
 
+/* Magnifier icon; a mask so it follows the theme colour. */
+.search::before {
+  content: "";
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  transform: translateY(-50%);
+  background: var(--text-secondary);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='6.8' cy='6.8' r='4.8'/%3E%3Cpath d='M10.4 10.4 14 14'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='6.8' cy='6.8' r='4.8'/%3E%3Cpath d='M10.4 10.4 14 14'/%3E%3C/svg%3E") center / contain no-repeat;
+  pointer-events: none;
+}
+
 .search input {
   width: 100%;
-  padding: 7px 10px;
+  padding: 3px 10px 3px 32px;
+  font-size: 14px;
   font: inherit;
   color: inherit;
-  background: var(--surface);
-  border: 1px solid var(--border);
+  background: var(--input-bg);
+  border: 1px solid var(--control-border);
   border-radius: var(--radius);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.08);
+  transition: border-color 0.12s, box-shadow 0.12s;
+}
+
+.search input::placeholder {
+  color: var(--text-secondary);
+}
+
+.search input:hover {
+  border-color: var(--text-secondary);
+}
+
+.search input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-wash);
 }
 
 .search-results {
@@ -377,13 +469,19 @@ a.btn {
   border-top: 1px solid var(--border);
 }
 
+/* Save on the left, Export / Import pushed to the right. */
+.menu-footer-spacer {
+  flex: 1;
+}
+
 /* Segmented control */
 .segmented {
   display: inline-flex;
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   border-radius: var(--radius);
   overflow: hidden;
-  background: var(--surface);
+  background: var(--control);
+  box-shadow: var(--control-shadow);
 }
 
 .segmented button {
@@ -392,15 +490,20 @@ a.btn {
   background: none;
   cursor: pointer;
   font-size: 13px;
+  font-weight: 500;
 }
 
 .segmented button + button {
-  border-left: 1px solid var(--border);
+  border-left: 1px solid var(--control-border);
+}
+
+.segmented button:hover:not([aria-pressed="true"]) {
+  background: var(--control-hover);
 }
 
 .segmented button[aria-pressed="true"] {
-  background: var(--accent-wash);
-  color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
   font-weight: 600;
 }
 
@@ -411,6 +514,14 @@ a.btn {
   height: 40vh;
   min-height: 260px;
   z-index: 0;
+}
+
+/* Recenter button under the zoom buttons; sized like Leaflet's own bar buttons. */
+.leaflet-bar a.recenter-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #333;
 }
 
 /* Comparison map: "Grid cells" checkbox (Leaflet control). */
@@ -823,18 +934,6 @@ a.model-link:hover .model-name {
   color: #1b64be;
 }
 
-.sidebar-legend {
-  margin: 12px 4px 2px;
-  font-size: 12px;
-  line-height: 1.9;
-}
-
-@media (hover: none) {
-  .hover-hint {
-    display: none;
-  }
-}
-
 .chart-note {
   font-size: 12px;
   font-weight: 400;
@@ -1131,12 +1230,38 @@ a.model-link:hover .model-name {
    Small screens
    --------------------------------------------------------------------------- */
 @media (max-width: 600px) {
+  /* Top bar in two rows: title and icon buttons, then a full-width search. */
+  .topbar {
+    gap: 6px;
+  }
   .brand {
-    width: 100%;
+    font-size: 16px;
+    margin-right: auto;
   }
   .search {
+    order: 10;
     flex-basis: 100%;
     max-width: none;
+  }
+  .topbar .btn {
+    min-width: 34px;
+    min-height: 30px;
+    justify-content: center;
+    padding: 3px 8px;
+  }
+  .topbar .btn-label,
+  .topbar .caret,
+  .topbar .label-long {
+    display: none;
+  }
+  .topbar .mobile-only {
+    display: inline;
+  }
+  .topbar .label-short {
+    display: inline;
+  }
+  .topbar .segmented button {
+    min-height: 28px; /* + the group's border = the icon buttons' height */
   }
   .units {
     margin-left: 0;
@@ -1257,9 +1382,70 @@ a.model-link:hover .model-name {
   font-size: 13px;
 }
 
-.map-credit {
-  margin: 8px 0 0;
-  font-size: 11px;
+/* Layers panel heading with the data-source (?) button on the right. */
+.map-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.info-tip {
+  position: relative;
+}
+
+.info-tip-btn {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid var(--control-border);
+  border-radius: 50%;
+  background: var(--control);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: help;
+}
+
+.info-tip-btn:hover,
+.info-tip.open .info-tip-btn {
+  background: var(--control-hover);
+  color: var(--text-primary);
+}
+
+/* Drops down inside the panel (the panel scrolls, so it would clip anything outside it).
+   The padding-top bridges the gap so the pointer can move onto the link. */
+.info-tip-body {
+  display: none;
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 2;
+  width: 240px;
+  margin: 0;
+  padding: 14px 10px 8px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.info-tip-body::before {
+  content: "";
+  position: absolute;
+  inset: 6px 0 0;
+  z-index: -1;
+  background: var(--surface);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+}
+
+.info-tip:hover .info-tip-body,
+.info-tip:has(:focus-visible) .info-tip-body,
+.info-tip.open .info-tip-body {
+  display: block;
 }
 
 /* Legend colour bar, floating just above the timebar. */
@@ -1337,8 +1523,18 @@ a.model-link:hover .model-name {
 }
 
 .timebar .btn.small {
-  min-width: 34px;
+  min-width: 36px;
+  height: 32px;
   justify-content: center;
+  font-size: 14px;
+}
+
+/* Prev / next arrows: larger glyphs so they read as buttons. */
+#step-back,
+#step-fwd {
+  font-size: 24px;
+  line-height: 1;
+  padding-bottom: 5px;
 }
 
 .time-track {
@@ -1527,9 +1723,6 @@ a.model-link:hover .model-name {
 }
 
 @media (max-width: 600px) {
-  .maps-body .brand {
-    width: auto;
-  }
   .map-panel-toggle {
     display: inline-flex;
   }

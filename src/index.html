@@ -22,17 +22,21 @@
       <ul id="search-results" class="search-results" role="listbox" hidden></ul>
     </div>
 
-    <button id="geolocate" type="button" class="btn" title="Use my location">
-      <span aria-hidden="true">◎</span> My location
+    <button id="geolocate" type="button" class="btn" title="Use my location" aria-label="Use my location">
+      <span aria-hidden="true">◎</span><span class="btn-label">My location</span>
     </button>
 
-    <a id="maps-link" class="btn" href="maps.html" title="Radar and HRDPS forecast maps">Maps</a>
+    <a id="maps-link" class="btn" href="maps.html" title="Radar and HRDPS forecast maps" aria-label="Maps">
+      <svg class="btn-icon mobile-only" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 3.5 5.5 2l5 1.5 4-1.5v10.5l-4 1.5-5-1.5-4 1.5z"/><path d="M5.5 2v10.5M10.5 3.5V14"/></svg><span class="btn-label">Maps</span>
+    </a>
 
     <details id="presets-menu" class="menu">
-      <summary class="btn">Presets ▾</summary>
+      <summary class="btn" title="Saved locations" aria-label="Presets"><span class="mobile-only" aria-hidden="true">★</span><span class="btn-label">Presets</span><span class="caret" aria-hidden="true">▾</span></summary>
       <div class="menu-panel">
         <ul id="presets-list" class="presets-list"></ul>
         <div class="menu-footer">
+          <button id="save-preset" type="button" class="btn small primary" disabled>Save location</button>
+          <span class="menu-footer-spacer"></span>
           <button id="export-presets" type="button" class="btn small">Export</button>
           <button id="import-presets" type="button" class="btn small">Import</button>
           <input id="import-file" type="file" accept="application/json,.json" hidden>
@@ -55,7 +59,6 @@
             <h2 id="loc-name"></h2>
             <p id="loc-meta" class="muted"></p>
           </div>
-          <button id="save-preset" type="button" class="btn">Save location</button>
         </div>
 
         <div id="status" class="status" role="status" hidden></div>
@@ -75,11 +78,6 @@
           <div id="range-control"></div>
           <h3 class="sidebar-title">Models</h3>
           <div id="model-list" class="model-list" role="group" aria-label="Show or hide models"></div>
-          <p class="sidebar-legend muted">
-            <span class="feat feat-cloud_base" aria-hidden="true">☁</span> cloud base height<br>
-            <span class="feat feat-freezing_level_height" aria-hidden="true">❄</span> freezing level<br>
-            <span class="hover-hint">Hover a model to highlight it.</span>
-          </p>
           <h3 class="sidebar-title">Ensembles</h3>
           <a id="ens-link" class="btn ens-link" href="ensemble.html" target="_blank" rel="noopener"
              title="Spread of the GEPS, GEFS and ECMWF ensembles at this location (opens a new tab)">Ensemble spread ↗</a>
