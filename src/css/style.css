@@ -272,7 +272,7 @@ a.btn {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  padding: 8px 12px;
+  padding: 5px 12px;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
   position: relative;
@@ -282,6 +282,16 @@ a.btn {
 .brand {
   font-size: 17px;
   margin-right: 8px;
+}
+
+/* Compact controls in the top bar to keep it short. */
+.topbar .btn {
+  padding: 3px 10px;
+  font-size: 14px;
+}
+
+.topbar .segmented button {
+  padding: 3px 9px;
 }
 
 .search {
@@ -296,8 +306,8 @@ a.btn {
   position: absolute;
   left: 10px;
   top: 50%;
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
   transform: translateY(-50%);
   background: var(--text-secondary);
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='6.8' cy='6.8' r='4.8'/%3E%3Cpath d='M10.4 10.4 14 14'/%3E%3C/svg%3E") center / contain no-repeat;
@@ -307,7 +317,8 @@ a.btn {
 
 .search input {
   width: 100%;
-  padding: 7px 10px 7px 34px;
+  padding: 3px 10px 3px 32px;
+  font-size: 14px;
   font: inherit;
   color: inherit;
   background: var(--input-bg);
