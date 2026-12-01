@@ -924,18 +924,6 @@ a.model-link:hover .model-name {
   color: #1b64be;
 }
 
-.sidebar-legend {
-  margin: 12px 4px 2px;
-  font-size: 12px;
-  line-height: 1.9;
-}
-
-@media (hover: none) {
-  .hover-hint {
-    display: none;
-  }
-}
-
 .chart-note {
   font-size: 12px;
   font-weight: 400;
