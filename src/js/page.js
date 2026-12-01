@@ -73,21 +73,33 @@ export function setStatus(msg, { error = false, onRetry } = {}) {
  * @param {() => void} onChange
  */
 export function renderUnits(onChange) {
-  $('units-control').replaceChildren(
-    segmented(
-      [
-        ['metric', 'Metric'],
-        ['imperial', 'Imperial'],
-      ],
-      settings.units,
-      (v) => {
-        saveSettings({ units: /** @type {'metric' | 'imperial'} */ (v) });
-        renderUnits(onChange);
-        onChange();
-      },
-      'Units',
-    ),
+  const group = segmented(
+    [
+      ['metric', 'Metric'],
+      ['imperial', 'Imperial'],
+    ],
+    settings.units,
+    (v) => {
+      saveSettings({ units: /** @type {'metric' | 'imperial'} */ (v) });
+      renderUnits(onChange);
+      onChange();
+    },
+    'Units',
   );
+  // Phones show the short label (°C / °F) to keep the top bar on one row.
+  const short = ['°C', '°F'];
+  group.querySelectorAll('button').forEach((b, i) => {
+    const long = b.textContent || '';
+    const longEl = document.createElement('span');
+    longEl.className = 'label-long';
+    longEl.textContent = long;
+    const shortEl = document.createElement('span');
+    shortEl.className = 'label-short';
+    shortEl.textContent = short[i];
+    b.replaceChildren(longEl, shortEl);
+    b.setAttribute('aria-label', long);
+  });
+  $('units-control').replaceChildren(group);
 }
 
 /**

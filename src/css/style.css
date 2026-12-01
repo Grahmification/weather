@@ -284,6 +284,16 @@ a.btn {
   margin-right: 8px;
 }
 
+/* Icons and short labels that only appear on phones (see Small screens). */
+.mobile-only,
+.label-short {
+  display: none;
+}
+
+.btn-icon {
+  flex: none;
+}
+
 /* Compact controls in the top bar to keep it short. */
 .topbar .btn {
   padding: 3px 10px;
@@ -1220,12 +1230,38 @@ a.model-link:hover .model-name {
    Small screens
    --------------------------------------------------------------------------- */
 @media (max-width: 600px) {
+  /* Top bar in two rows: title and icon buttons, then a full-width search. */
+  .topbar {
+    gap: 6px;
+  }
   .brand {
-    width: 100%;
+    font-size: 16px;
+    margin-right: auto;
   }
   .search {
+    order: 10;
     flex-basis: 100%;
     max-width: none;
+  }
+  .topbar .btn {
+    min-width: 34px;
+    min-height: 30px;
+    justify-content: center;
+    padding: 3px 8px;
+  }
+  .topbar .btn-label,
+  .topbar .caret,
+  .topbar .label-long {
+    display: none;
+  }
+  .topbar .mobile-only {
+    display: inline;
+  }
+  .topbar .label-short {
+    display: inline;
+  }
+  .topbar .segmented button {
+    min-height: 28px; /* + the group's border = the icon buttons' height */
   }
   .units {
     margin-left: 0;
@@ -1626,9 +1662,6 @@ a.model-link:hover .model-name {
 }
 
 @media (max-width: 600px) {
-  .maps-body .brand {
-    width: auto;
-  }
   .map-panel-toggle {
     display: inline-flex;
   }
