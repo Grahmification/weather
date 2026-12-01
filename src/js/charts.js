@@ -458,6 +458,8 @@ function addPane(card, boxClass, spec, { top, bottom, group }) {
               }
               return s;
             },
+            // Each line in its model's colour ($color: unfaded even while another model is highlighted).
+            labelTextColor: (/** @type {any} */ item) => item.dataset.$color || primary,
             labelPointStyle: () => ({ pointStyle: 'line', rotation: 0 }),
             labelColor: (/** @type {any} */ item) => ({
               borderColor: item.dataset.borderColor || item.dataset.backgroundColor,
