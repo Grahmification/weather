@@ -11,7 +11,7 @@ const Y_WIDTH = 62;
 // ---------------------------------------------------------------------------
 // Chart plugins
 
-/** Wind direction arrows along the top of the wind pane (pointing where the wind blows to). */
+/** Wind direction arrows along the wind pane's zero line (pointing where the wind blows to). */
 const windArrows = {
   id: 'windArrows',
   /** @param {any} chart */
@@ -19,7 +19,8 @@ const windArrows = {
     const ds = chart.data.datasets.find((/** @type {any} */ d) => d.$dirs);
     if (!ds) return;
     const x = chart.scales.x;
-    const { top, left, right } = chart.chartArea;
+    const { left, right } = chart.chartArea;
+    const py = chart.scales.y.getPixelForValue(0);
     const ctx = chart.ctx;
     ctx.save();
     ctx.fillStyle = cssVar('--text-secondary');
@@ -31,7 +32,7 @@ const windArrows = {
       if (px < left + 6 || px > right - 6 || px - last < 22) return;
       last = px;
       ctx.save();
-      ctx.translate(px, top + 10);
+      ctx.translate(px, py);
       ctx.rotate(((dir + 180) * Math.PI) / 180); // arrow drawn pointing up; rotate to "blowing towards"
       ctx.beginPath();
       ctx.moveTo(0, -7);
