@@ -287,6 +287,7 @@ const fmtTime = new Intl.DateTimeFormat(undefined, {
   month: 'short',
   day: 'numeric',
   hour: 'numeric',
+  hour12: true,
   minute: '2-digit',
   timeZoneName: 'short',
 });
@@ -334,7 +335,7 @@ function renderTimebar() {
   else if (primary) {
     const vt = validTime(primary, t);
     source = runLabel(layerTimes.get(primary.timesFrom)?.refTime);
-    if (vt !== null && vt !== t) source += ` · valid ${new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(vt)}`;
+    if (vt !== null && vt !== t) source += ` · valid ${new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit', hour12: true }).format(vt)}`;
   } else source = isRadarTime ? 'Radar period' : 'Forecast';
   el.timeSub.textContent = `${source} · ${relative(t)}`;
 }
@@ -363,7 +364,7 @@ function xAt(/** @type {number} */ t, /** @type {number} */ width) {
   return THUMB / 2 + (indexAt(t) / max) * (width - THUMB);
 }
 
-const fmtHourShort = new Intl.DateTimeFormat(undefined, { hour: 'numeric' });
+const fmtHourShort = new Intl.DateTimeFormat(undefined, { hour: 'numeric', hour12: true });
 const fmtWeekday = new Intl.DateTimeFormat(undefined, { weekday: 'short' });
 /** "10pm" (compact, like the chart axes). */
 const hourLabel = (/** @type {number} */ t) => fmtHourShort.format(t).replace(/\s/g, '').toLowerCase();
