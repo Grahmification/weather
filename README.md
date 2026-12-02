@@ -51,6 +51,8 @@ Then open http://localhost:8000. VS Code's Live Server extension also works: ope
 | `src/js/geomet.js` | GeoMet WMS layers, time dimensions, flicker-free frames |
 | `src/js/tilescan.js` | Reads loaded map tiles' pixels to tell "nothing in view" from "not loaded" |
 | `src/js/maps.js` | Map page |
+| `src/js/timeline.js` | Map timeline: radar frames then model hours, per-layer valid times |
+| `src/js/legend.js` | Colour-bar legend for map layers |
 | `src/js/map.js` | Leaflet map |
 | `src/js/location.js` | URL params, geolocation, search box |
 | `src/js/presets.js` | Saved locations, export/import |

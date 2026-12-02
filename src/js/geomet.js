@@ -24,9 +24,11 @@ export const ATTRIBUTION =
  * @property {WmsPart[]} parts   Drawn together at the same time
  * @property {string} timesFrom  Layer whose GetCapabilities gives the times for all parts
  * @property {boolean} hourly    Model layer (snaps to the nearest hour inside the radar period)
+ * @property {string} [model]    Model name for model layers, e.g. "HRDPS" (shown with the run time)
  * @property {string} [coverage] Radar: inverted coverage layer (greys out areas without radar)
  * @property {string} [emptyText] Blank means "none": the legend shows this instead of its colour
  *   bar when nothing is drawn in view
+ * @property {number} zIndex     Stacking order within the overlay pane
  * @property {Legend} [legend]   Colour bar drawn by the page (GeoMet's legend images are too tall)
  *
  * @typedef {Object} Legend
@@ -35,7 +37,6 @@ export const ATTRIBUTION =
  * @property {number[]} [bounds]  Discrete: lower edge of each bin (the last bin is open-ended)
  * @property {[number, string][]} [stops] Continuous: [value, colour] gradient stops, low to high
  * @property {number[]} [labels]  Continuous: values to label
- * @property {number} zIndex
  */
 
 // Legend colours were sampled from GeoMet's GetLegendGraphic images (2026-11-30). If GeoMet
@@ -93,6 +94,7 @@ export const FILL_LAYERS = [
       bounds: [0.01, 0.05, 0.1, 0.5, 1, 5, 10, 20, 50],
     },
     emptyText: 'No precipitation in view',
+    model: 'HRDPS',
     hourly: true,
     zIndex: 2,
   },
@@ -110,6 +112,7 @@ export const FILL_LAYERS = [
       ],
       labels: [0, 25, 50, 75, 100],
     },
+    model: 'HRDPS',
     hourly: true,
     zIndex: 2,
   },
@@ -129,6 +132,7 @@ export const FILL_LAYERS = [
       ],
       labels: [-40, -30, -20, -10, 0, 10, 20, 30, 40],
     },
+    model: 'HRDPS',
     hourly: true,
     zIndex: 2,
   },
@@ -142,6 +146,7 @@ export const WIND_LAYER = {
   source: 'HRDPS 2.5 km · km/h',
   parts: [{ name: 'HRDPS.CONTINENTAL_UU', style: 'WINDARROWKMH' }],
   timesFrom: 'HRDPS.CONTINENTAL_UU',
+  model: 'HRDPS',
   hourly: true,
   zIndex: 10,
 };
