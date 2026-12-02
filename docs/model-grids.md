@@ -1,6 +1,6 @@
 # Model grids and grid cells
 
-Notes behind the comparison map's **Grid cells** toggle (`src/js/grid.js`, `grid` in `MODELS` in `config.js`). Researched and checked on 2026-11-30.
+Notes behind the comparison map's **Grid cells** toggle (`src/js/map/grid.js`, `grid` in `MODELS` in `config.js`). Researched and checked on 2026-11-30.
 
 ## What a grid cell is
 

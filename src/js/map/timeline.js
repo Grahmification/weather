@@ -2,8 +2,8 @@
 // The map page's timeline: radar frames for the past few hours, then model hours after the last
 // radar frame. Built from each layer's GetCapabilities times; no DOM, no Leaflet.
 
-/** @typedef {import('./geomet.js').OverlayDef} OverlayDef */
-/** @typedef {import('./geomet.js').LayerTimes} LayerTimes */
+/** @typedef {import('../data/geomet.js').OverlayDef} OverlayDef */
+/** @typedef {import('../data/geomet.js').LayerTimes} LayerTimes */
 
 export const HOUR = 3600 * 1000;
 

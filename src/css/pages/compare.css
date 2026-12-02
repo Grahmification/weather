@@ -1,0 +1,439 @@
+/* Comparison page (index.html). */
+
+@layer pages {
+  /* ---------------------------------------------------------------------------
+     Map and forecast area
+     --------------------------------------------------------------------------- */
+  #map {
+    height: 40vh;
+    min-height: 260px;
+    z-index: 0;
+  }
+
+  .forecast {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 12px;
+  }
+
+  .prompt {
+    padding: 24px 8px;
+    text-align: center;
+    color: var(--text-secondary);
+  }
+
+  #forecast-content.loading .charts {
+    opacity: 0.5;
+    transition: opacity 0.15s;
+  }
+
+  .loc-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+
+  .loc-header h2 {
+    font-size: 20px;
+  }
+
+  .loc-header p {
+    margin: 2px 0 0;
+    font-size: 13px;
+  }
+
+  @media (max-width: 600px) {
+    .loc-header {
+      flex-direction: column;
+    }
+  }
+
+  /* ---------------------------------------------------------------------------
+     Presets menu (top bar)
+     --------------------------------------------------------------------------- */
+  .menu {
+    position: relative;
+  }
+
+  .menu-panel {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    width: min(320px, 90vw);
+    padding: 6px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+  }
+
+
+  .presets-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-height: 50vh;
+    overflow-y: auto;
+  }
+
+  .presets-list li {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
+
+  .presets-empty {
+    padding: 8px;
+    font-size: 13px;
+  }
+
+  .preset-name {
+    flex: 1;
+    text-align: left;
+    padding: 8px;
+    background: none;
+    border: 0;
+    border-radius: 6px;
+    cursor: pointer;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .preset-name:hover,
+  .icon-btn:hover {
+    background: var(--surface-2);
+  }
+
+  .icon-btn {
+    width: 34px;
+    height: 34px;
+    background: none;
+    border: 0;
+    border-radius: 6px;
+    cursor: pointer;
+    color: var(--text-secondary);
+  }
+
+  .icon-btn.star[aria-pressed="true"] {
+    color: #e0a100;
+  }
+
+  .menu-footer {
+    display: flex;
+    gap: 6px;
+    padding: 6px 2px 2px;
+    margin-top: 4px;
+    border-top: 1px solid var(--border);
+  }
+
+  /* Save on the left, Export / Import pushed to the right. */
+  .menu-footer-spacer {
+    flex: 1;
+  }
+
+  /* Narrower screens: the presets panel spans the top bar instead of hanging off the button,
+     so it can't run off either edge wherever the button wraps to. */
+  @media (max-width: 900px) {
+    .menu {
+      position: static;
+    }
+    .menu-panel {
+      left: auto;
+      right: 12px;
+      width: min(360px, calc(100vw - 24px));
+      top: calc(100% - 4px);
+    }
+  }
+
+  /* ---------------------------------------------------------------------------
+     Layout + sidebar (range and model list)
+     Wide screens: charts on the left, sidebar pinned on the right while scrolling.
+     Phones: sidebar becomes a bottom bar that opens into a drawer.
+     --------------------------------------------------------------------------- */
+  .forecast-layout:not([hidden]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: 16px;
+    align-items: start;
+  }
+
+  .forecast-main {
+    min-width: 0;
+  }
+
+  .sidebar {
+    position: sticky;
+    top: 12px;
+    z-index: 5;
+  }
+
+  .sidebar-panel {
+    max-height: calc(100vh - 24px);
+    overflow-y: auto;
+    padding: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+  }
+
+  .sidebar-toggle {
+    display: none;
+  }
+
+  /* Quick-filter chips above the model list (All / agencies, then tiers). */
+  .model-filters {
+    display: grid;
+    gap: 4px;
+    margin-bottom: 10px;
+  }
+
+  .model-filter-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .model-filter {
+    padding: 2px 9px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    cursor: pointer;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  .model-filter:hover:not(:disabled) {
+    background: var(--accent-wash);
+  }
+
+  .model-filter[aria-pressed="true"] {
+    border-color: var(--accent);
+    background: var(--accent-wash);
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .model-filter:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+
+  .model-group + .model-group {
+    margin-top: 8px;
+  }
+
+  .model-group-label {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin: 0 0 2px 4px;
+  }
+
+  .model-row {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    border-radius: 6px;
+    font-size: 13px;
+  }
+
+  .model-row:hover:not(.unavailable) {
+    background: var(--accent-wash);
+  }
+
+  .model-row.unavailable {
+    opacity: 0.45;
+  }
+
+  /* The row (minus the checkbox) is a link to the model's detail page. */
+  .model-link {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex: 1;
+    min-width: 0;
+    padding: 5px 6px 5px 2px;
+    color: inherit;
+    text-decoration: none;
+    border-radius: 6px;
+  }
+
+  a.model-link:hover .model-name {
+    text-decoration: underline;
+  }
+
+  /* Checkbox-style toggle */
+  .model-check {
+    width: 26px;
+    height: 26px;
+    flex: none;
+    display: inline-grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+  }
+
+  .model-check:disabled {
+    cursor: default;
+  }
+
+  .model-check::before {
+    content: "";
+    grid-area: 1 / 1;
+    width: 14px;
+    height: 14px;
+    border: 1.5px solid var(--axis);
+    border-radius: 3px;
+    box-sizing: border-box;
+  }
+
+  .model-check[aria-pressed="true"]::before {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+
+  .model-check[aria-pressed="true"]::after {
+    content: "";
+    grid-area: 1 / 1;
+    width: 4px;
+    height: 8px;
+    border: solid var(--surface);
+    border-width: 0 2px 2px 0;
+    transform: translateY(-1px) rotate(45deg);
+  }
+
+  .model-check[aria-pressed="false"]:not(:disabled) + .model-link .model-name,
+  .model-check[aria-pressed="false"]:not(:disabled) + .model-link .line-key {
+    opacity: 0.5;
+  }
+
+  .model-name {
+    font-weight: 600;
+    min-width: 62px;
+  }
+
+  /* Run age inside the badge: a ring that fills towards the next run, then the run's age. */
+  .run-age {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    margin-left: 5px;
+    padding-left: 5px;
+    border-left: 1px solid var(--border);
+  }
+  .run-age[hidden] {
+    display: none;
+  }
+  .run-ring {
+    width: 10px;
+    height: 10px;
+    transform: rotate(-90deg); /* start the fill at 12 o'clock */
+  }
+  .run-ring circle {
+    fill: none;
+    stroke-width: 2.5;
+  }
+  .run-ring-track {
+    stroke: var(--axis);
+    opacity: 0.6;
+  }
+  .run-ring-fill {
+    stroke: var(--accent);
+  }
+  .run-age.overdue .run-ring-fill {
+    stroke: var(--warn);
+  }
+  .run-age.overdue {
+    color: var(--warn);
+  }
+  .run-age.stale .run-ring-fill {
+    stroke: var(--error);
+  }
+  .run-age.stale {
+    color: var(--error);
+    font-weight: 600;
+  }
+
+  /* Sidebar button to the ensemble page. */
+  .ens-link {
+    display: flex;
+    justify-content: center;
+  }
+
+  @media (max-width: 899px) {
+    .forecast-layout:not([hidden]) {
+      display: block;
+    }
+
+    /* Leave room so the bottom bar doesn't cover the last chart. */
+    .forecast-main {
+      padding-bottom: 56px;
+    }
+
+    .sidebar {
+      position: fixed;
+      top: auto;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 1002;
+      display: flex;
+      flex-direction: column-reverse; /* toggle bar at the bottom, drawer above it */
+    }
+
+    .sidebar-toggle {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding: 10px 14px;
+      border: 0;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.12);
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .sidebar-keys {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .sidebar-toggle-caret {
+      transition: transform 0.15s;
+    }
+
+    .sidebar.open .sidebar-toggle-caret {
+      transform: rotate(180deg);
+    }
+
+    .sidebar-panel {
+      display: none;
+      max-height: 70vh;
+      border-radius: 12px 12px 0 0;
+      border-bottom: 0;
+      box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.2);
+    }
+
+    .sidebar.open .sidebar-panel {
+      display: block;
+    }
+
+    .model-link {
+      padding: 8px 6px 8px 2px; /* bigger touch targets */
+    }
+    .model-check {
+      width: 34px;
+      height: 34px;
+    }
+  }
+}

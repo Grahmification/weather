@@ -1,7 +1,7 @@
 // @ts-check
 // Location sources: URL params, browser geolocation, place search box.
 
-import { searchPlaces } from './api.js';
+import { searchPlaces } from '../data/api.js';
 
 /**
  * @typedef {import('./settings.js').Location} Location
@@ -68,7 +68,7 @@ export function initSearch(input, list, onPick) {
   let timer;
   /** @type {AbortController | null} */
   let inflight = null;
-  /** @type {import('./api.js').Place[]} */
+  /** @type {import('../data/api.js').Place[]} */
   let results = [];
   let active = -1;
 
@@ -79,7 +79,7 @@ export function initSearch(input, list, onPick) {
     active = -1;
   };
 
-  /** @param {import('./api.js').Place} r */
+  /** @param {import('../data/api.js').Place} r */
   const pick = (r) => {
     close();
     input.value = '';

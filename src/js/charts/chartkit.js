@@ -2,7 +2,7 @@
 // Shared Chart.js building blocks for the comparison page and the single-model detail page:
 // SpotWX-style time axis (am/pm below, day row above, minor gridlines), crosshair, theme colours.
 
-import { fmtHour, fmtWeekday, fmtMonthDay, isMidnight } from './format.js';
+import { fmtHour, fmtWeekday, fmtMonthDay, isMidnight } from '../core/format.js';
 
 export const Chart = /** @type {any} */ (window).Chart;
 

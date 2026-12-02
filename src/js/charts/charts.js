@@ -2,17 +2,17 @@
 // Multi-model Chart.js charts. One line (or bar group) per model.
 // Colour = model (agency family), line style = tier (high-res / regional / global).
 
-import { MODELS, FEATURES } from './config.js';
-import { toMs, fmtHour, fmtDateTime, num } from './format.js';
+import { MODELS, FEATURES } from '../core/config.js';
+import { toMs, fmtHour, fmtDateTime, num } from '../core/format.js';
 import { Chart, HOUR, DAY_ROW, cssVar, themeColors, dotStyle, crosshair, groupHover, dayLabels, timeScale } from './chartkit.js';
-import { segmented } from './page.js';
+import { segmented } from '../core/page.js';
 import { points as toPoints, unitFor } from './series.js';
 
 /** @type {any[]} */
 let instances = [];
 
 /**
- * @typedef {import('./api.js').Forecast} Forecast
+ * @typedef {import('../data/api.js').Forecast} Forecast
  *
  * @typedef {Object} ChartOptions
  * @property {number} rangeDays
@@ -22,7 +22,7 @@ let instances = [];
  * @property {(mode: 'accumulated' | 'hourly') => void} onPrecipMode
  */
 
-/** @param {import('./config.js').ModelDef} m */
+/** @param {import('../core/config.js').ModelDef} m */
 export function modelColor(m) {
   return cssVar(`--model-${m.color}`);
 }
@@ -36,7 +36,7 @@ const TIER_STYLE = {
 
 /**
  * Small legend key that mirrors the model's line (colour + tier style).
- * @param {import('./config.js').ModelDef} m
+ * @param {import('../core/config.js').ModelDef} m
  */
 export function lineKey(m) {
   const key = document.createElement('span');
@@ -123,7 +123,7 @@ export function renderCharts(container, fc, opts) {
   /** @param {(number | null)[]} vals */
   const points = (vals) => toPoints(xs, vals);
 
-  /** @param {import('./config.js').ModelDef} m */
+  /** @param {import('../core/config.js').ModelDef} m */
   const lineDataset = (m, /** @type {(number | null)[]} */ vals, extra = {}) => ({
     label: m.label,
     data: points(vals),
@@ -201,7 +201,7 @@ export function renderCharts(container, fc, opts) {
     });
     return [...buckets].map(([key, b]) => ({ x: key * size + size / 2, y: b.count ? b.sum : null }));
   };
-  /** @type {{ model: import('./config.js').ModelDef, total: number, hours: number }[]} */
+  /** @type {{ model: import('../core/config.js').ModelDef, total: number, hours: number }[]} */
   const totals = [];
   const precipSets = models.map((m) => {
     const vals = values(m.id, 'precipitation');
@@ -485,7 +485,7 @@ function addPane(card, boxClass, spec, { top, bottom, group }) {
 
 /**
  * Totals line under the precipitation chart.
- * @param {{ model: import('./config.js').ModelDef, total: number, hours: number }[]} totals
+ * @param {{ model: import('../core/config.js').ModelDef, total: number, hours: number }[]} totals
  * @param {string} unit
  * @param {number} decimals
  */

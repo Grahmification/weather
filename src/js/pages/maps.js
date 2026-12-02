@@ -2,27 +2,27 @@
 // Weather map page: GeoMet radar and HRDPS layers on one timeline (radar for the past 3 h,
 // then HRDPS forecast hours). Clicking the map offers "Compare models here".
 
-import { DEFAULT_VIEW, LOCATION_ZOOM } from './config.js';
-import { fmtCoords } from './format.js';
-import { settings, saveSettings } from './settings.js';
-import { locationFromUrl, initSearch } from './location.js';
-import { $, pageHref, initInfoTip } from './page.js';
-import { addRecenterButton, compactAttribution } from './map.js';
+import { DEFAULT_VIEW, LOCATION_ZOOM } from '../core/config.js';
+import { fmtCoords } from '../core/format.js';
+import { settings, saveSettings } from '../core/settings.js';
+import { locationFromUrl, initSearch } from '../core/location.js';
+import { $, pageHref, initInfoTip } from '../core/page.js';
+import { addRecenterButton, compactAttribution } from '../map/map.js';
 import {
   FILL_LAYERS,
   WIND_LAYER,
   TimedOverlay,
   fetchLayerTimes,
   wmsLayer,
-} from './geomet.js';
-import { scanVisible } from './tilescan.js';
-import { HOUR, Timeline } from './timeline.js';
-import { ColorLegend } from './legend.js';
+} from '../data/geomet.js';
+import { scanVisible } from '../map/tilescan.js';
+import { HOUR, Timeline } from '../map/timeline.js';
+import { ColorLegend } from '../map/legend.js';
 
 const L = /** @type {any} */ (window).L;
 
-/** @typedef {import('./geomet.js').OverlayDef} OverlayDef */
-/** @typedef {import('./geomet.js').LayerTimes} LayerTimes */
+/** @typedef {import('../data/geomet.js').OverlayDef} OverlayDef */
+/** @typedef {import('../data/geomet.js').LayerTimes} LayerTimes */
 
 const ALL_LAYERS = [...FILL_LAYERS, WIND_LAYER];
 const RADAR_TIMES = 'RADAR_1KM_RRAI';

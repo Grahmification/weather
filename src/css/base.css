@@ -1,0 +1,211 @@
+/* Loaded first on every page. Declares the cascade layer order for all our stylesheets:
+   a rule in a later layer wins over an earlier one whatever its specificity, so page styles
+   override components, which override the base.
+     base        tokens, element defaults, utilities         (this file)
+     components  shared UI pieces                            (components.css, charts.css)
+     pages       styles for one page                         (pages/*.css)
+   map.css is deliberately unlayered; see the note there. */
+@layer base, components, pages;
+
+@layer base {
+  /* ---------------------------------------------------------------------------
+     Theme tokens. Light by default, dark via prefers-color-scheme.
+     Dark backgrounds, text and accent follow the main site (grahmification.github.io, Chirpy theme);
+     light mode only takes its link blue.
+     Series colours: validated 8-slot categorical palette (light and dark steps).
+     --------------------------------------------------------------------------- */
+  :root {
+    color-scheme: light;
+    --page: #f9f9f9;
+    --surface: #ffffff;
+    --surface-2: #f2f2f2;
+    --text-primary: #191919;
+    --text-secondary: #666666;
+    --grid: #e7e7e7;
+    --grid-minor: #f3f3f3;
+    --axis: #c2c2c2;
+    --border: rgba(11, 11, 11, 0.12);
+    --accent: #0056b2;
+    --accent-wash: rgba(0, 86, 178, 0.1);
+    --error: #b42318;
+    --warn: #b54708;
+    --error-wash: rgba(220, 60, 61, 0.1);
+    --now: #d62728;
+    --radar-zone: rgba(37, 125, 224, 0.35);
+
+    /* Controls (buttons, inputs): their own fill and a stronger edge so they stand out from the
+       surface they sit on (top bar, timebar). */
+    --control: #eef0f3;
+    --control-hover: #e2e5ea;
+    --control-active: #d6dae0;
+    --control-border: rgba(11, 11, 11, 0.24);
+    --control-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    --input-bg: #ffffff;
+    --on-accent: #ffffff;
+
+    /* Model colours: agency family (ECCC cool, NOAA warm, ECMWF purple). Validated
+       all-pairs within each tier (line style separates tiers), light and dark. */
+    --model-hrdps: #1757ac;
+    --model-rdps: #0097a7;
+    --model-gdps: #3a9e3a;
+    --model-rrfs3: #cc2e2e;
+    --model-hrrr: #ef7a10;
+    --model-rrfsna: #c89b00;
+    --model-gfs: #e05fa0;
+    --model-ecmwf: #7048d8;
+
+    /* Detail page series (SpotWX-like). Temp/feels/wet-bulb validated all-pairs; dew point is
+       separated from temp by diamond markers + line weight (red/green). */
+    --wx-temp: #d62728;
+    --wx-dew: #2ca02c;
+    --wx-feels: #7048d8;
+    --wx-wetbulb: #0097a7;
+    --wx-upper1: #8a8a8a;
+    --wx-upper2: #4d4d4d;
+    --wx-rh: #3a7bd5;
+    --wx-rain: #2f6fdb;
+    --wx-snow: #9aa7bd;
+    --wx-snow-line: #6c7a92;
+    --wx-cloud: #9e9e9e;
+    --wx-cloud-line: #5a5a5a;
+    --wx-vis: #b39b00;
+    --wx-wind: #2e9e4a;
+    --wx-gust: #1d6b31;
+    --wx-pressure: #555555;
+    --wx-freeze: #2f6fdb;
+    --wx-cloudbase: #6b6b6b;
+    --wx-low: #4d4d4d;
+    --wx-mid: #8a8a8a;
+    --wx-high: #3a7bd5;
+    --wx-cape: #e07b00;
+    --wx-li: #7048d8;
+    --wx-sun: #d9a400;
+    --wx-ref: #2f6fdb;
+
+    --radius: 8px;
+    --font: system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --page: #1b1b1e;
+      --surface: #27282b;
+      --surface-2: #303136;
+      --text-primary: #d1d1d1;
+      --text-secondary: #9fa2a6;
+      --grid: #3a3b40;
+      --grid-minor: #303135;
+      --axis: #55575d;
+      --border: #35353c;
+      --accent: #8ab4f8;
+      --accent-wash: rgba(138, 180, 248, 0.16);
+      --error: #f97066;
+      --warn: #fdb022;
+      --error-wash: rgba(235, 98, 99, 0.15);
+      --now: #e8504d;
+      --radar-zone: rgba(106, 171, 241, 0.4);
+
+      --control: #3a3b41;
+      --control-hover: #45464d;
+      --control-active: #505159;
+      --control-border: #55565e;
+      --control-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+      --input-bg: #1b1b1e;
+      --on-accent: #1b1b1e;
+
+      --model-hrdps: #4d8ff0;
+      --model-rdps: #12a9b9;
+      --model-gdps: #38b04c;
+      --model-rrfs3: #c4302c;
+      --model-hrrr: #dc8615;
+      --model-rrfsna: #b88d0e;
+      --model-gfs: #e0609e;
+      --model-ecmwf: #9b85f0;
+
+      --wx-temp: #e8504d;
+      --wx-dew: #3fb54f;
+      --wx-feels: #9b85f0;
+      --wx-wetbulb: #12a9b9;
+      --wx-upper1: #9a9a9a;
+      --wx-upper2: #cfcfcf;
+      --wx-rh: #5b9bf0;
+      --wx-rain: #5b9bf0;
+      --wx-snow: #c9d3e3;
+      --wx-snow-line: #dfe6f2;
+      --wx-cloud: #8a8a8a;
+      --wx-cloud-line: #c4c4c4;
+      --wx-vis: #e6d33d;
+      --wx-wind: #4cc46a;
+      --wx-gust: #9be6ad;
+      --wx-pressure: #bbbbbb;
+      --wx-freeze: #6aabf1;
+      --wx-cloudbase: #bdbdbd;
+      --wx-low: #cfcfcf;
+      --wx-mid: #9a9a9a;
+      --wx-high: #6aabf1;
+      --wx-cape: #f0a040;
+      --wx-li: #9b85f0;
+      --wx-sun: #f2c94c;
+      --wx-ref: #6aabf1;
+    }
+  }
+
+  /* ---------------------------------------------------------------------------
+     Element defaults and utilities
+     --------------------------------------------------------------------------- */
+  * {
+    box-sizing: border-box;
+  }
+
+  html,
+  body {
+    margin: 0;
+  }
+
+  body {
+    font-family: var(--font);
+    font-size: 15px;
+    line-height: 1.4;
+    color: var(--text-primary);
+    background: var(--page);
+  }
+
+  a {
+    color: var(--accent);
+  }
+
+  h1,
+  h2,
+  h3 {
+    margin: 0;
+    font-weight: 600;
+  }
+
+  .muted {
+    color: var(--text-secondary);
+  }
+
+  .small-text {
+    font-size: 13px;
+  }
+
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  button {
+    font: inherit;
+    color: inherit;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}

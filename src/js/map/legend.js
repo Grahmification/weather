@@ -2,10 +2,10 @@
 // Colour-bar legend for a map layer: discrete bins or a continuous gradient, with value labels
 // that hide when they'd overlap. Can show a message in place of the bar (same box height).
 
-/** @typedef {import('./geomet.js').Legend} Legend */
+/** @typedef {import('../data/geomet.js').Legend} Legend */
 
 export class ColorLegend {
-  /** @param {HTMLElement} el Container (styled by .legend-* rules in style.css) */
+  /** @param {HTMLElement} el Container (styled by .legend-* rules in css/pages/maps.css) */
   constructor(el) {
     this.el = el;
     /** Key of the legend currently built, so unchanged legends aren't rebuilt. */

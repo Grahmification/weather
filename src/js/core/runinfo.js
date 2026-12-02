@@ -3,7 +3,7 @@
 
 import { fmtDateTime } from './format.js';
 
-/** @typedef {import('./api.js').RunInfo} RunInfo */
+/** @typedef {import('../data/api.js').RunInfo} RunInfo */
 
 /**
  * Run state from the latest run's times.

@@ -1,0 +1,179 @@
+/* Chart cards, stacked panes and chart legends, for the pages that show Chart.js charts. */
+
+@layer components {
+  /* ---------------------------------------------------------------------------
+     Chart cards (comparison, detail and ensemble pages)
+     --------------------------------------------------------------------------- */
+  .charts {
+    display: grid;
+    grid-template-columns: 1fr;
+    align-items: start;
+    gap: 12px;
+  }
+
+  .chart-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 10px 6px;
+    min-width: 0;
+  }
+
+  .chart-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+
+  .chart-header h3 {
+    font-size: 14px;
+  }
+
+  .chart-unit {
+    font-weight: 400;
+    color: var(--text-secondary);
+  }
+
+  .chart-box {
+    position: relative;
+    height: 220px;
+  }
+
+  @media (min-width: 900px) {
+    .chart-box {
+      height: 260px;
+    }
+  }
+
+  /* Shorter pane stacked under a chart in the same card (e.g. cloud base under cloud cover). */
+  .chart-box.chart-sub {
+    height: 150px;
+  }
+
+  .precip-totals {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    padding: 6px 2px 2px;
+    font-size: 12px;
+  }
+
+  .total-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .chart-note {
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--text-secondary);
+  }
+
+  @media (max-width: 600px) {
+    .chart-box {
+      height: 200px;
+    }
+    .chart-box.chart-sub {
+      height: 130px;
+    }
+  }
+
+  /* ---------------------------------------------------------------------------
+     Line keys and legends
+     --------------------------------------------------------------------------- */
+  /* Legend key mirrors the line: colour = model, thickness/dashes = tier. */
+  .line-key {
+    display: inline-block;
+    width: 18px;
+    height: 3px;
+    border-radius: 2px;
+    flex: none;
+    background: var(--c);
+  }
+
+  .line-key[data-tier="high"] {
+    height: 4px;
+  }
+
+  .line-key[data-tier="global"] {
+    border-radius: 0;
+    background: repeating-linear-gradient(90deg, var(--c) 0 5px, transparent 5px 8px);
+  }
+
+  .detail-group h3 {
+    font-size: 15px;
+    margin-bottom: 6px;
+  }
+
+  .pane-box {
+    position: relative;
+  }
+
+  .detail-legend {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px 6px;
+    padding-top: 6px;
+  }
+
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 8px;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    cursor: pointer;
+    font-size: 12px;
+  }
+
+  .legend-item:hover {
+    background: var(--accent-wash);
+  }
+
+  .legend-item[aria-pressed="false"] {
+    opacity: 0.4;
+    text-decoration: line-through;
+  }
+
+  /* Legend swatches mirror the mark: line, dashed line, filled area, bar, or dot. */
+  .legend-swatch {
+    display: inline-block;
+    width: 16px;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--c);
+    flex: none;
+  }
+
+  .legend-swatch[data-kind="dash"] {
+    background: repeating-linear-gradient(90deg, var(--c) 0 4px, transparent 4px 7px);
+  }
+
+  .legend-swatch[data-kind="area"] {
+    height: 10px;
+    border-radius: 2px;
+    border-top: 2px solid var(--c);
+    background: color-mix(in srgb, var(--c) 35%, transparent);
+  }
+
+  .legend-swatch[data-kind="bar"] {
+    width: 10px;
+    height: 10px;
+  }
+
+  .legend-swatch[data-kind="dot"] {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: none;
+    border: 2px solid var(--c);
+  }
+}

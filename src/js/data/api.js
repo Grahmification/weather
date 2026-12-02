@@ -1,8 +1,8 @@
 // @ts-check
 // Open-Meteo forecast + geocoding requests and response parsing.
 
-import { MODELS, HOURLY_VARS, DETAIL_VARS, ENSEMBLE_VARS, FORECAST_DAYS, CACHE_MS } from './config.js';
-import { nowLocalHour } from './format.js';
+import { MODELS, HOURLY_VARS, DETAIL_VARS, ENSEMBLE_VARS, FORECAST_DAYS, CACHE_MS } from '../core/config.js';
+import { nowLocalHour } from '../core/format.js';
 
 const FORECAST_URL = 'https://api.open-meteo.com/v1/forecast';
 const ENSEMBLE_URL = 'https://ensemble-api.open-meteo.com/v1/ensemble';

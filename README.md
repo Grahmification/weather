@@ -42,22 +42,36 @@ Then open http://localhost:8000. VS Code's Live Server extension also works: ope
 | `src/index.html` | Comparison page shell and CDN scripts |
 | `src/model.html` | Single-model detail page |
 | `src/maps.html` | Weather map page (GeoMet radar and HRDPS layers) |
-| `src/css/style.css` | Layout, theme tokens, responsive rules |
-| `src/js/config.js` | Model list, variables, defaults |
-| `src/js/api.js` | Open-Meteo forecast and geocoding requests and parsing; Nominatim reverse geocoding |
-| `src/js/chartkit.js` | Shared chart pieces: time axis, day labels, crosshair |
-| `src/js/charts.js` | Comparison charts |
-| `src/js/detail.js` | Detail page |
-| `src/js/geomet.js` | GeoMet WMS layers, time dimensions, flicker-free frames |
-| `src/js/tilescan.js` | Reads loaded map tiles' pixels to tell "nothing in view" from "not loaded" |
-| `src/js/maps.js` | Map page |
-| `src/js/timeline.js` | Map timeline: radar frames then model hours, per-layer valid times |
-| `src/js/legend.js` | Colour-bar legend for map layers |
-| `src/js/map.js` | Leaflet map |
-| `src/js/location.js` | URL params, geolocation, search box |
-| `src/js/presets.js` | Saved locations, export/import |
-| `src/js/settings.js` | Persisted settings |
-| `src/js/main.js` | App wiring |
+| `src/css/base.css` | Cascade layer order, theme tokens (light/dark), element defaults, utilities |
+| `src/css/components.css` | Shared UI: buttons, segmented control, top bar, status line, badges, info tip, footer |
+| `src/css/charts.css` | Chart cards, line keys and chart legends |
+| `src/css/map.css` | Leaflet theming and controls (unlayered so it can override leaflet.css) |
+| `src/css/pages/compare.css` | Comparison page: map size, presets menu, sidebar and model list |
+| `src/css/pages/detail.css` | Detail and ensemble pages: header, run line, controls |
+| `src/css/pages/maps.css` | Weather map page: layers panel, legend, timebar |
+| `src/ensemble.html` | Ensemble page |
+| `src/js/pages/compare.js` | Comparison page (`index.html`): map, location, presets, charts |
+| `src/js/pages/model.js` | Single-model detail page (`model.html`) |
+| `src/js/pages/ensemble.js` | Ensemble page (`ensemble.html`) |
+| `src/js/pages/maps.js` | Weather map page (`maps.html`) |
+| `src/js/core/config.js` | Model list, variables, defaults |
+| `src/js/core/settings.js` | Persisted settings |
+| `src/js/core/format.js` | Time and value formatting |
+| `src/js/core/page.js` | Page building blocks shared by all pages: status line, units/range controls, links between pages |
+| `src/js/core/location.js` | URL params, geolocation, search box |
+| `src/js/core/presets.js` | Saved locations, export/import |
+| `src/js/core/runinfo.js` | Model run age rules |
+| `src/js/data/api.js` | Open-Meteo forecast and geocoding requests and parsing; Nominatim reverse geocoding |
+| `src/js/data/geomet.js` | GeoMet WMS layers, time dimensions, flicker-free frames |
+| `src/js/charts/chartkit.js` | Shared chart pieces: time axis, day labels, crosshair |
+| `src/js/charts/charts.js` | Comparison charts |
+| `src/js/charts/panes.js` | Stacked chart groups for the detail and ensemble pages |
+| `src/js/charts/series.js` | Chart series helpers |
+| `src/js/map/map.js` | Leaflet map |
+| `src/js/map/grid.js` | Model grid cell outlines |
+| `src/js/map/timeline.js` | Map timeline: radar frames then model hours, per-layer valid times |
+| `src/js/map/legend.js` | Colour-bar legend for map layers |
+| `src/js/map/tilescan.js` | Reads loaded map tiles' pixels to tell "nothing in view" from "not loaded" |
 
 `run.bat` starts the local server. Background notes are in `docs/`: `weather-data-sources.md` (research behind the data sources) and `model-grids.md` (model grids and how the grid-cell outlines were checked).
 

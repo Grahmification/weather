@@ -3,20 +3,20 @@
 // SpotWX-style chart groups: each group is a stack of panes sharing one time axis
 // (day labels on the top pane, am/pm times on the bottom pane, one crosshair across all).
 
-import { MODELS, TIER_LABELS, FEATURES } from './config.js';
-import { fetchModelDetail, fetchRunInfo } from './api.js';
-import { settings } from './settings.js';
-import { toMs, fmtCoords, fmtDateTime, fmtAge, num } from './format.js';
-import { cssVar, dotStyle } from './chartkit.js';
-import { lineKey } from './charts.js';
-import { addGroup } from './panes.js';
-import { locationFromUrl } from './location.js';
-import { $, badge, setStatus, renderUnits, renderRangeAll, rangeHours, renderPlace, pageHref, latestRequest, initInfoTip } from './page.js';
-import { points, wxColor as col, accumulate, unitFor } from './series.js';
-import { runState, localMs, fmtRunStart } from './runinfo.js';
+import { MODELS, TIER_LABELS, FEATURES } from '../core/config.js';
+import { fetchModelDetail, fetchRunInfo } from '../data/api.js';
+import { settings } from '../core/settings.js';
+import { toMs, fmtCoords, fmtDateTime, fmtAge, num } from '../core/format.js';
+import { cssVar, dotStyle } from '../charts/chartkit.js';
+import { lineKey } from '../charts/charts.js';
+import { addGroup } from '../charts/panes.js';
+import { locationFromUrl } from '../core/location.js';
+import { $, badge, setStatus, renderUnits, renderRangeAll, rangeHours, renderPlace, pageHref, latestRequest, initInfoTip } from '../core/page.js';
+import { points, wxColor as col, accumulate, unitFor } from '../charts/series.js';
+import { runState, localMs, fmtRunStart } from '../core/runinfo.js';
 
-/** @typedef {import('./panes.js').PaneSpec} PaneSpec */
-/** @typedef {import('./api.js').ModelDetail} ModelDetail */
+/** @typedef {import('../charts/panes.js').PaneSpec} PaneSpec */
+/** @typedef {import('../data/api.js').ModelDetail} ModelDetail */
 /** @typedef {(number | null)[]} Values */
 /** @typedef {{ title: string, panes: PaneSpec[], note?: string }} GroupSpec */
 
@@ -28,7 +28,7 @@ const point = locationFromUrl();
 let detail = null;
 /** @type {any[]} */
 let charts = [];
-/** @type {import('./api.js').RunInfo | null} */
+/** @type {import('../data/api.js').RunInfo | null} */
 let runInfo = null;
 const newRequest = latestRequest();
 
