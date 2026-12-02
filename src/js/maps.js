@@ -48,6 +48,7 @@ const el = {
   now: /** @type {HTMLButtonElement} */ ($('now')),
   timeMain: $('time-main'),
   timeSub: $('time-sub'),
+  mapStatus: $('map-status'),
 };
 
 // ---------------------------------------------------------------------------
@@ -241,7 +242,7 @@ function syncRefTimes() {
 
 function setFill(/** @type {OverlayDef | null} */ def) {
   fill?.destroy();
-  fill = def ? new TimedOverlay(map, def, 'wx', settings.mapOpacity) : null;
+  fill = def ? new TimedOverlay(map, def, 'wx', settings.mapOpacity, renderMapStatus) : null;
   fillDef = def;
   if (coverage) map.removeLayer(coverage);
   coverage = def?.coverage
@@ -256,7 +257,7 @@ function setFill(/** @type {OverlayDef | null} */ def) {
 
 function setWind(/** @type {boolean} */ on) {
   wind?.destroy();
-  wind = on ? new TimedOverlay(map, WIND_LAYER, 'wx', 1) : null;
+  wind = on ? new TimedOverlay(map, WIND_LAYER, 'wx', 1, renderMapStatus) : null;
   saveSettings({ mapWind: on });
   syncRefTimes();
 }
@@ -277,7 +278,50 @@ function applyTime() {
     if (t !== undefined && validTime(fill.def, t) !== null) coverage.addTo(map);
     else map.removeLayer(coverage);
   }
+  renderMapStatus();
   return Promise.all(loads);
+}
+
+const LOADING_DELAY_MS = 300; // quick loads (e.g. preloaded frames during playback) don't show it
+const LOADING_MIN_MS = 600; // once shown, stay up this long so it doesn't blink
+/** @type {ReturnType<typeof setTimeout> | undefined} */
+let loadingTimer;
+let loadingShownAt = 0;
+
+/** "Loading map data…" while the visible tiles are still arriving, or a note if some failed. */
+function renderMapStatus() {
+  const states = [fill, wind].filter((o) => o !== null).map((o) => o.status());
+  const loading = states.some((s) => s.loading);
+  const failed = states.some((s) => s.failed);
+  const showingLoading = !el.mapStatus.hidden && el.mapStatus.dataset.state === 'loading';
+  if (loading) {
+    if (showingLoading) {
+      clearTimeout(loadingTimer); // cancel a pending min-time hide
+      loadingTimer = undefined;
+    } else if (loadingTimer === undefined) {
+      loadingTimer = setTimeout(() => {
+        loadingTimer = undefined;
+        loadingShownAt = Date.now();
+        showMapStatus('loading', 'Loading map data…');
+      }, LOADING_DELAY_MS);
+    }
+    return;
+  }
+  clearTimeout(loadingTimer);
+  loadingTimer = undefined;
+  const remaining = showingLoading ? loadingShownAt + LOADING_MIN_MS - Date.now() : 0;
+  if (remaining > 0) {
+    loadingTimer = setTimeout(renderMapStatus, remaining);
+    return;
+  }
+  if (failed) showMapStatus('error', "Some map tiles didn't load");
+  else el.mapStatus.hidden = true;
+}
+
+function showMapStatus(/** @type {'loading' | 'error'} */ state, /** @type {string} */ text) {
+  el.mapStatus.dataset.state = state;
+  el.mapStatus.textContent = text;
+  el.mapStatus.hidden = false;
 }
 
 // ---------------------------------------------------------------------------
