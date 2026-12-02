@@ -1600,6 +1600,29 @@ a.model-link:hover .model-name {
   margin-bottom: 4px;
 }
 
+/* Bar + labels, or the "no precipitation" message laid over the same space. */
+.legend-body {
+  position: relative;
+}
+
+.legend-empty {
+  position: absolute;
+  inset: 0;
+  display: none;
+  align-items: center;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.map-legend-bar.is-empty .legend-empty {
+  display: flex;
+}
+
+.map-legend-bar.is-empty .legend-bar,
+.map-legend-bar.is-empty .legend-labels {
+  visibility: hidden;
+}
+
 .legend-bar {
   display: flex;
   height: 12px;

@@ -49,6 +49,7 @@ Then open http://localhost:8000. VS Code's Live Server extension also works: ope
 | `src/js/charts.js` | Comparison charts |
 | `src/js/detail.js` | Detail page |
 | `src/js/geomet.js` | GeoMet WMS layers, time dimensions, flicker-free frames |
+| `src/js/tilescan.js` | Reads loaded map tiles' pixels to tell "nothing in view" from "not loaded" |
 | `src/js/maps.js` | Map page |
 | `src/js/map.js` | Leaflet map |
 | `src/js/location.js` | URL params, geolocation, search box |

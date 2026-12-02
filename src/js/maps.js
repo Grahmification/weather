@@ -15,6 +15,7 @@ import {
   fetchLayerTimes,
   wmsLayer,
 } from './geomet.js';
+import { scanVisible } from './tilescan.js';
 
 const L = /** @type {any} */ (window).L;
 
@@ -106,7 +107,14 @@ let fill = null;
 /** @type {TimedOverlay | null} */
 let wind = null;
 
+/** Legend message instead of the colour bar when nothing is drawn in view, or null. */
+/** @type {'empty' | 'no-coverage' | null} */
+let emptyState = null;
+
 if (point) L.marker([point.lat, point.lon], { keyboard: false, title: point.name || 'Forecast point' }).addTo(map);
+
+// Small pans/zooms may not load new tiles, so re-check what's in view after any move.
+map.on('moveend', scheduleEmptyCheck);
 
 const popup = L.popup({ maxWidth: 240 });
 map.on('click', (/** @type {any} */ e) => {
@@ -242,7 +250,7 @@ function syncRefTimes() {
 
 function setFill(/** @type {OverlayDef | null} */ def) {
   fill?.destroy();
-  fill = def ? new TimedOverlay(map, def, 'wx', settings.mapOpacity, renderMapStatus) : null;
+  fill = def ? new TimedOverlay(map, def, 'wx', settings.mapOpacity, onTilesChanged) : null;
   fillDef = def;
   if (coverage) map.removeLayer(coverage);
   coverage = def?.coverage
@@ -251,13 +259,15 @@ function setFill(/** @type {OverlayDef | null} */ def) {
         { pane: 'wx', zIndex: 4, opacity: 0.55 },
       )
     : null;
+  coverage?.on('load', scheduleEmptyCheck);
+  setEmptyState(null);
   saveSettings({ mapLayer: def ? def.key : 'none' });
   syncRefTimes();
 }
 
 function setWind(/** @type {boolean} */ on) {
   wind?.destroy();
-  wind = on ? new TimedOverlay(map, WIND_LAYER, 'wx', 1, renderMapStatus) : null;
+  wind = on ? new TimedOverlay(map, WIND_LAYER, 'wx', 1, onTilesChanged) : null;
   saveSettings({ mapWind: on });
   syncRefTimes();
 }
@@ -278,8 +288,14 @@ function applyTime() {
     if (t !== undefined && validTime(fill.def, t) !== null) coverage.addTo(map);
     else map.removeLayer(coverage);
   }
-  renderMapStatus();
+  onTilesChanged();
   return Promise.all(loads);
+}
+
+/** The visible tiles changed (new time, layer, or a load started/finished). */
+function onTilesChanged() {
+  renderMapStatus();
+  scheduleEmptyCheck();
 }
 
 const LOADING_DELAY_MS = 300; // quick loads (e.g. preloaded frames during playback) don't show it
@@ -316,6 +332,44 @@ function renderMapStatus() {
   }
   if (failed) showMapStatus('error', "Some map tiles didn't load");
   else el.mapStatus.hidden = true;
+}
+
+const EMPTY_CHECK_DELAY_MS = 300; // let Leaflet prune old-zoom tiles, and batch quick changes
+/** @type {ReturnType<typeof setTimeout> | undefined} */
+let emptyTimer;
+
+function scheduleEmptyCheck() {
+  clearTimeout(emptyTimer);
+  emptyTimer = setTimeout(checkEmpty, EMPTY_CHECK_DELAY_MS);
+}
+
+/**
+ * Precipitation layers: is anything drawn in view? Checked once the visible tiles have loaded;
+ * until then the legend keeps its last state. For radar, blank areas only mean "none" where the
+ * radar can see, so a view entirely outside coverage says so instead.
+ */
+function checkEmpty() {
+  if (!fill || !fill.def.emptyText) return setEmptyState(null);
+  const status = fill.status();
+  const coverageOn = coverage && map.hasLayer(coverage);
+  if (status.loading || (coverageOn && coverage.isLoading())) return; // re-run when loaded
+  const layers = fill.visibleLayers();
+  if (status.failed || !layers) return setEmptyState(null);
+  const data = scanVisible(layers, map.getContainer());
+  if (!data || data.drawn) return setEmptyState(null);
+  if (coverageOn) {
+    const mask = scanVisible([coverage], map.getContainer());
+    if (!mask) return setEmptyState(null);
+    if (!mask.clear) return setEmptyState('no-coverage'); // greyed out everywhere in view
+  }
+  setEmptyState('empty');
+}
+
+function setEmptyState(/** @type {'empty' | 'no-coverage' | null} */ state) {
+  emptyState = state;
+  const msg = el.legend.querySelector('.legend-empty');
+  el.legend.classList.toggle('is-empty', state !== null);
+  if (msg) msg.textContent = state === 'no-coverage' ? 'Outside radar coverage' : state ? fillDef?.emptyText ?? '' : '';
 }
 
 function showMapStatus(/** @type {'loading' | 'error'} */ state, /** @type {string} */ text) {
@@ -655,7 +709,14 @@ function renderLegend() {
     bar.style.background = `linear-gradient(to right, ${grad})`;
     for (const v of lg.labels || []) addLabel(v, (v - lo) / span);
   }
-  el.legend.replaceChildren(title, bar, labels);
+  // Shown in place of the bar and labels when nothing is drawn in view (same box height).
+  const empty = document.createElement('div');
+  empty.className = 'legend-empty';
+  const body = document.createElement('div');
+  body.className = 'legend-body';
+  body.append(bar, labels, empty);
+  el.legend.replaceChildren(title, body);
+  setEmptyState(emptyState);
   fitLegendLabels();
 }
 
