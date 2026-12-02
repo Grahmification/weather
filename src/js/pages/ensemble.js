@@ -2,17 +2,17 @@
 // Ensemble page (ensemble.html?ens=<id>&lat=&lon=&name=), styled after SpotWX's GEPS page:
 // one card per variable showing the control run, the median, and 25–75% / min–max bands of all members.
 
-import { ENSEMBLES } from './config.js';
-import { fetchEnsemble } from './api.js';
-import { settings, saveSettings } from './settings.js';
-import { toMs, fmtCoords, num } from './format.js';
-import { cssVar, dotStyle } from './chartkit.js';
-import { addGroup } from './panes.js';
-import { locationFromUrl } from './location.js';
-import { $, segmented, badge, setStatus, renderUnits, renderRangeAll, rangeHours, renderPlace, pageHref, latestRequest } from './page.js';
-import { points, wxColor, accumulate, unitFor } from './series.js';
+import { ENSEMBLES } from '../core/config.js';
+import { fetchEnsemble } from '../data/api.js';
+import { settings, saveSettings } from '../core/settings.js';
+import { toMs, fmtCoords, num } from '../core/format.js';
+import { cssVar, dotStyle } from '../charts/chartkit.js';
+import { addGroup } from '../charts/panes.js';
+import { locationFromUrl } from '../core/location.js';
+import { $, segmented, badge, setStatus, renderUnits, renderRangeAll, rangeHours, renderPlace, pageHref, latestRequest } from '../core/page.js';
+import { points, wxColor, accumulate, unitFor } from '../charts/series.js';
 
-/** @typedef {import('./panes.js').PaneSpec} PaneSpec */
+/** @typedef {import('../charts/panes.js').PaneSpec} PaneSpec */
 
 /** The location from the URL (null if missing or invalid). */
 const point = locationFromUrl();
@@ -23,7 +23,7 @@ let def =
   ENSEMBLES.find((e) => e.id === settings.ensemble) ||
   ENSEMBLES[0];
 
-/** @type {import('./api.js').EnsembleData | null} */
+/** @type {import('../data/api.js').EnsembleData | null} */
 let data = null;
 /** @type {any[]} */
 let charts = [];

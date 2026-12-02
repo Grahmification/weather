@@ -1,12 +1,12 @@
 // @ts-check
 // App entry point: wires the map, location sources, presets, settings, and charts.
 
-import { MODELS, MODEL_FILTERS, RANGES, TIER_LABELS, FEATURES } from './config.js';
-import { fetchForecast, fetchGridCell, fetchRunInfo, reverseGeocode } from './api.js';
-import { fmtCoords, fmtAge, fmtAgeShort, fmtClock } from './format.js';
-import { settings, saveSettings } from './settings.js';
-import { initMap, setMarker, setGridCells, addGridCellToggle } from './map.js';
-import { locationFromUrl, writeUrl, getBrowserLocation, initSearch } from './location.js';
+import { MODELS, MODEL_FILTERS, RANGES, TIER_LABELS, FEATURES } from '../core/config.js';
+import { fetchForecast, fetchGridCell, fetchRunInfo, reverseGeocode } from '../data/api.js';
+import { fmtCoords, fmtAge, fmtAgeShort, fmtClock } from '../core/format.js';
+import { settings, saveSettings } from '../core/settings.js';
+import { initMap, setMarker, setGridCells, addGridCellToggle } from '../map/map.js';
+import { locationFromUrl, writeUrl, getBrowserLocation, initSearch } from '../core/location.js';
 import {
   listPresets,
   getDefaultPreset,
@@ -17,14 +17,14 @@ import {
   exportPresets,
   importPresets,
   onPresetsChange,
-} from './presets.js';
-import { renderCharts, lineKey, highlightModel, modelColor } from './charts.js';
-import { cellPolygon } from './grid.js';
-import { $, segmented, setStatus as showStatus, renderUnits, renderPlace, pageHref, latestRequest } from './page.js';
-import { runState, localMs, fmtRunStart } from './runinfo.js';
+} from '../core/presets.js';
+import { renderCharts, lineKey, highlightModel, modelColor } from '../charts/charts.js';
+import { cellPolygon } from '../map/grid.js';
+import { $, segmented, setStatus as showStatus, renderUnits, renderPlace, pageHref, latestRequest } from '../core/page.js';
+import { runState, localMs, fmtRunStart } from '../core/runinfo.js';
 
-/** @typedef {import('./settings.js').Location} Location */
-/** @typedef {import('./api.js').Forecast} Forecast */
+/** @typedef {import('../core/settings.js').Location} Location */
+/** @typedef {import('../data/api.js').Forecast} Forecast */
 
 const el = {
   prompt: $('prompt'),
@@ -201,7 +201,7 @@ async function updateGridCells() {
   const models = MODELS.filter((m) => forecast?.models[m.id] && !hidden.has(m.id));
   const centres = await Promise.all(models.map((m) => fetchGridCell(m.id, lat, lon)));
   if (id !== cellRequest) return; // superseded by a newer location or toggle
-  /** @type {import('./map.js').CellShape[]} */
+  /** @type {import('../map/map.js').CellShape[]} */
   const cells = [];
   models.forEach((m, i) => {
     const c = centres[i];
@@ -322,7 +322,7 @@ function renderControls() {
 // ---------------------------------------------------------------------------
 // Model run age (sidebar badges)
 
-/** @type {Map<string, import('./api.js').RunInfo>} Latest run per model ID */
+/** @type {Map<string, import('../data/api.js').RunInfo>} Latest run per model ID */
 const runs = new Map();
 const RING_R = 4;
 
@@ -382,7 +382,7 @@ function paintRuns() {
 
 /**
  * Hover text for a model's run, in the location's time zone like the charts.
- * @param {import('./config.js').ModelDef} m
+ * @param {import('../core/config.js').ModelDef} m
  */
 function runText(m) {
   const r = runs.get(m.id);

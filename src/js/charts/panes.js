@@ -3,7 +3,7 @@
 // axis (day labels on the top pane, am/pm times on the bottom, one crosshair across all) and a legend.
 
 import { Chart, DAY_ROW, cssVar, themeColors, crosshair, groupHover, dayLabels, timeScale } from './chartkit.js';
-import { fmtDateTime, num } from './format.js';
+import { fmtDateTime, num } from '../core/format.js';
 
 /** Fixed y-axis width so stacked panes line up exactly. */
 const Y_WIDTH = 62;

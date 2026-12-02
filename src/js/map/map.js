@@ -1,7 +1,7 @@
 // @ts-check
 // Leaflet map: base tiles, marker, click handling.
 
-import { DEFAULT_VIEW, LOCATION_ZOOM } from './config.js';
+import { DEFAULT_VIEW, LOCATION_ZOOM } from '../core/config.js';
 
 const L = /** @type {any} */ (window).L;
 

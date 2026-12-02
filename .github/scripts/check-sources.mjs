@@ -3,8 +3,8 @@
 // Fails (exit code 1) if a source errors, returns no data, or its newest data is over a week old.
 // Run it locally with: node .github/scripts/check-sources.mjs
 globalThis.window = {}; // geomet.js reads Leaflet from window.L; this script doesn't need it
-const { MODELS, ENSEMBLES } = await import('../../src/js/config.js');
-const { FILL_LAYERS, WIND_LAYER, WMS_URL, parseTimes } = await import('../../src/js/geomet.js');
+const { MODELS, ENSEMBLES } = await import('../../src/js/core/config.js');
+const { FILL_LAYERS, WIND_LAYER, WMS_URL, parseTimes } = await import('../../src/js/data/geomet.js');
 
 const PLACE = 'latitude=49.28&longitude=-123.12'; // Vancouver: inside every model's coverage
 const MAX_AGE_DAYS = 7;
