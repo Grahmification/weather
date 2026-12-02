@@ -8,8 +8,9 @@
 const L = /** @type {any} */ (window).L;
 
 export const WMS_URL = 'https://geo.weather.gc.ca/geomet';
+// Short form for the map's attribution box; the Layers panel's (?) tip spells it out in full.
 export const ATTRIBUTION =
-  'Data Source: <a href="https://eccc-msc.github.io/open-data/licence/readme_en/">Environment and Climate Change Canada</a>';
+  '&copy; <a href="https://eccc-msc.github.io/open-data/licence/readme_en/" title="Environment and Climate Change Canada">ECCC</a>';
 
 /**
  * @typedef {Object} WmsPart  One WMS layer
@@ -229,6 +230,14 @@ export function wmsLayer(part, opts = {}) {
   });
 }
 
+/**
+ * @typedef {Object} Frame  One time's tile layers
+ * @property {any[]} layers
+ * @property {Promise<void>} ready Tiles loaded (or LOAD_TIMEOUT passed)
+ * @property {Set<any>} loading Layers still fetching tiles
+ * @property {number} errors Tiles that failed in the latest load
+ */
+
 const MAX_CACHED = 8;
 const LOAD_TIMEOUT = 4000;
 
@@ -242,15 +251,17 @@ export class TimedOverlay {
    * @param {OverlayDef} def
    * @param {string} pane
    * @param {number} opacity
+   * @param {() => void} [onStatus] Called when the visible frame starts or finishes loading tiles
    */
-  constructor(map, def, pane, opacity) {
+  constructor(map, def, pane, opacity, onStatus) {
     this.map = map;
+    this.onStatus = onStatus;
     this.def = def;
     this.pane = pane;
     this.opacity = opacity;
     /** @type {string | null} */
     this.refTime = null;
-    /** @type {Map<number, { layers: any[], ready: Promise<void> }>} */
+    /** @type {Map<number, Frame>} */
     this.frames = new Map();
     /** @type {number | null} */
     this.current = null;
@@ -261,7 +272,7 @@ export class TimedOverlay {
 
   /**
    * @param {number} t
-   * @returns {{ layers: any[], ready: Promise<void> }}
+   * @returns {Frame}
    */
   frame(t) {
     let f = this.frames.get(t);
@@ -290,8 +301,24 @@ export class TimedOverlay {
           }),
       ),
     ).then(() => {});
+    /** @type {Frame} */
+    const frame = { layers, ready, loading: new Set(), errors: 0 };
+    // Track tile loading for the status indicator. Leaflet fires these again after a pan or
+    // zoom, and 'load' also fires when the remaining tiles errored rather than arrived.
+    for (const layer of layers) {
+      layer.on('loading', () => {
+        if (!frame.loading.size) frame.errors = 0;
+        frame.loading.add(layer);
+        if (this.current === t) this.onStatus?.();
+      });
+      layer.on('tileerror', () => frame.errors++);
+      layer.on('load', () => {
+        frame.loading.delete(layer);
+        if (this.current === t) this.onStatus?.();
+      });
+    }
     layers.forEach((layer) => layer.addTo(this.map));
-    f = { layers, ready };
+    f = frame;
     this.frames.set(t, f);
     this.trim(MAX_CACHED);
     return f;
@@ -304,11 +331,21 @@ export class TimedOverlay {
   async show(t) {
     this.current = t;
     const f = this.frame(t);
+    this.onStatus?.();
     await f.ready;
     if (this.current !== t) return; // a newer request superseded this one
     for (const [ft, other] of this.frames) {
       for (const layer of other.layers) layer.setOpacity(ft === t ? this.opacity : 0);
     }
+  }
+
+  /**
+   * Tile status of the visible frame: still loading, and/or some tiles failed.
+   * @returns {{ loading: boolean, failed: boolean }}
+   */
+  status() {
+    const f = this.current !== null ? this.frames.get(this.current) : undefined;
+    return { loading: !!f?.loading.size, failed: !!f && !f.loading.size && f.errors > 0 };
   }
 
   /** Start loading time t in the background. */
