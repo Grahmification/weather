@@ -24,7 +24,11 @@ export const ATTRIBUTION =
  * @property {WmsPart[]} parts   Drawn together at the same time
  * @property {string} timesFrom  Layer whose GetCapabilities gives the times for all parts
  * @property {boolean} hourly    Model layer (snaps to the nearest hour inside the radar period)
+ * @property {string} [model]    Model name for model layers, e.g. "HRDPS" (shown with the run time)
  * @property {string} [coverage] Radar: inverted coverage layer (greys out areas without radar)
+ * @property {string} [emptyText] Blank means "none": the legend shows this instead of its colour
+ *   bar when nothing is drawn in view
+ * @property {number} zIndex     Stacking order within the overlay pane
  * @property {Legend} [legend]   Colour bar drawn by the page (GeoMet's legend images are too tall)
  *
  * @typedef {Object} Legend
@@ -33,7 +37,6 @@ export const ATTRIBUTION =
  * @property {number[]} [bounds]  Discrete: lower edge of each bin (the last bin is open-ended)
  * @property {[number, string][]} [stops] Continuous: [value, colour] gradient stops, low to high
  * @property {number[]} [labels]  Continuous: values to label
- * @property {number} zIndex
  */
 
 // Legend colours were sampled from GeoMet's GetLegendGraphic images (2026-11-30). If GeoMet
@@ -59,6 +62,7 @@ export const FILL_LAYERS = [
       colors: RADAR_COLORS,
       bounds: [0.1, 1, 2, 4, 8, 12, 16, 24, 32, 50, 64, 100, 125, 200],
     },
+    emptyText: 'No precipitation in view',
     hourly: false,
     zIndex: 3,
   },
@@ -74,6 +78,7 @@ export const FILL_LAYERS = [
       colors: RADAR_COLORS,
       bounds: [0.1, 0.2, 0.3, 0.5, 0.75, 1, 1.5, 2, 3, 4, 5, 7.5, 10, 20],
     },
+    emptyText: 'No precipitation in view',
     hourly: false,
     zIndex: 3,
   },
@@ -88,6 +93,8 @@ export const FILL_LAYERS = [
       colors: ['#00007f', '#0000e7', '#007efd', '#19fce4', '#98fd65', '#fde400', '#fd6500', '#e70000', '#7f0000'],
       bounds: [0.01, 0.05, 0.1, 0.5, 1, 5, 10, 20, 50],
     },
+    emptyText: 'No precipitation in view',
+    model: 'HRDPS',
     hourly: true,
     zIndex: 2,
   },
@@ -105,6 +112,7 @@ export const FILL_LAYERS = [
       ],
       labels: [0, 25, 50, 75, 100],
     },
+    model: 'HRDPS',
     hourly: true,
     zIndex: 2,
   },
@@ -124,6 +132,7 @@ export const FILL_LAYERS = [
       ],
       labels: [-40, -30, -20, -10, 0, 10, 20, 30, 40],
     },
+    model: 'HRDPS',
     hourly: true,
     zIndex: 2,
   },
@@ -137,6 +146,7 @@ export const WIND_LAYER = {
   source: 'HRDPS 2.5 km · km/h',
   parts: [{ name: 'HRDPS.CONTINENTAL_UU', style: 'WINDARROWKMH' }],
   timesFrom: 'HRDPS.CONTINENTAL_UU',
+  model: 'HRDPS',
   hourly: true,
   zIndex: 10,
 };
@@ -225,6 +235,7 @@ export function wmsLayer(part, opts = {}) {
     transparent: true,
     version: '1.3.0',
     tileSize: 512, // 4x fewer requests than 256 px tiles
+    crossOrigin: 'anonymous', // lets tilescan.js read the pixels (GeoMet allows any origin)
     attribution: ATTRIBUTION,
     ...opts,
   });
@@ -346,6 +357,11 @@ export class TimedOverlay {
   status() {
     const f = this.current !== null ? this.frames.get(this.current) : undefined;
     return { loading: !!f?.loading.size, failed: !!f && !f.loading.size && f.errors > 0 };
+  }
+
+  /** Tile layers of the visible frame, or null if hidden. */
+  visibleLayers() {
+    return this.current !== null ? this.frames.get(this.current)?.layers ?? null : null;
   }
 
   /** Start loading time t in the background. */

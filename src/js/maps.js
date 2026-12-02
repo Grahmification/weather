@@ -15,13 +15,16 @@ import {
   fetchLayerTimes,
   wmsLayer,
 } from './geomet.js';
+import { scanVisible } from './tilescan.js';
+import { HOUR, Timeline } from './timeline.js';
+import { ColorLegend } from './legend.js';
 
 const L = /** @type {any} */ (window).L;
 
 /** @typedef {import('./geomet.js').OverlayDef} OverlayDef */
 /** @typedef {import('./geomet.js').LayerTimes} LayerTimes */
 
-const HOUR = 3600 * 1000;
+const ALL_LAYERS = [...FILL_LAYERS, WIND_LAYER];
 const RADAR_TIMES = 'RADAR_1KM_RRAI';
 const REFRESH_MS = 5 * 60 * 1000;
 const FRAME_MS = { radar: 450, hourly: 800 };
@@ -57,15 +60,14 @@ const el = {
 /** The forecast point we came from (marker + "Compare models" link). */
 const point = locationFromUrl() || settings.lastLocation;
 
-/** Times per GeoMet layer name. */
-/** @type {Map<string, LayerTimes & { set: Set<number> }>} */
+/** Times per GeoMet layer name (kept from the last successful load if a refresh fails). */
+/** @type {Map<string, LayerTimes>} */
 const layerTimes = new Map();
 /** @type {Map<string, string>} layer name -> error message */
 const layerErrors = new Map();
 
-/** Timeline steps (UTC ms). */
-/** @type {number[]} */
-let steps = [];
+let timeline = new Timeline();
+/** Current step in timeline.steps. */
 let idx = 0;
 let playing = false;
 /** @type {ReturnType<typeof setTimeout> | undefined} */
@@ -106,7 +108,12 @@ let fill = null;
 /** @type {TimedOverlay | null} */
 let wind = null;
 
+const legend = new ColorLegend(el.legend);
+
 if (point) L.marker([point.lat, point.lon], { keyboard: false, title: point.name || 'Forecast point' }).addTo(map);
+
+// Small pans/zooms may not load new tiles, so re-check what's in view after any move.
+map.on('moveend', scheduleEmptyCheck);
 
 const popup = L.popup({ maxWidth: 240 });
 map.on('click', (/** @type {any} */ e) => {
@@ -148,11 +155,11 @@ initSearch(
 // Times
 
 async function loadTimes() {
-  const names = [...new Set([...FILL_LAYERS, WIND_LAYER].map((d) => d.timesFrom))];
+  const names = [...new Set(ALL_LAYERS.map((d) => d.timesFrom))];
   const results = await Promise.allSettled(names.map((n) => fetchLayerTimes(n)));
   results.forEach((r, i) => {
     if (r.status === 'fulfilled') {
-      layerTimes.set(names[i], { ...r.value, set: new Set(r.value.times) });
+      layerTimes.set(names[i], r.value);
       layerErrors.delete(names[i]);
     } else if (!layerTimes.has(names[i])) {
       layerErrors.set(names[i], /** @type {Error} */ (r.reason).message || 'Could not reach GeoMet.');
@@ -163,78 +170,36 @@ async function loadTimes() {
   }
 }
 
-/** Radar frames, then model hours after the last radar frame. */
-function buildSteps() {
-  const radar = layerTimes.get(RADAR_TIMES)?.times || [];
-  const hourly = new Set();
-  for (const d of [...FILL_LAYERS, WIND_LAYER]) {
-    if (d.hourly) layerTimes.get(d.timesFrom)?.times.forEach((t) => hourly.add(t));
-  }
-  const radarEnd = radar.length ? radar[radar.length - 1] : Math.floor(Date.now() / HOUR) * HOUR - 1;
-  const future = [...hourly].filter((t) => t > radarEnd);
-  return [...radar, ...future].sort((a, b) => a - b);
+function rebuildTimeline() {
+  timeline = new Timeline(layerTimes, RADAR_TIMES, ALL_LAYERS);
 }
 
-/**
- * The time a layer should show for timeline step t, or null if it has no data then.
- * Model layers snap to the nearest hour (within 30 min) during the 6-minute radar period.
- * @param {OverlayDef} def
- * @param {number} t
- */
-function validTime(def, t) {
-  const lt = layerTimes.get(def.timesFrom);
-  if (!lt) return null;
-  if (lt.set.has(t)) return t;
-  if (def.hourly) {
-    const h = Math.round(t / HOUR) * HOUR;
-    if (Math.abs(h - t) <= HOUR / 2 && lt.set.has(h)) return h;
-  }
-  return null;
-}
+/** Last step the user can move to with the current fill layer. */
+const lastAllowedIndex = () => timeline.lastIndexFor(fillDef);
 
-function latestRadarIndex() {
-  const radar = layerTimes.get(RADAR_TIMES)?.times || [];
-  if (radar.length) return steps.indexOf(radar[radar.length - 1]);
-  const now = Date.now();
-  const i = steps.findIndex((t) => t >= now);
-  return i === -1 ? steps.length - 1 : Math.max(0, i - 1);
-}
+/** Overlays currently on the map. */
+const activeOverlays = () => /** @type {TimedOverlay[]} */ ([fill, wind].filter((o) => o !== null));
 
-/** Last step the user can move to: radar stops at its last frame, model layers use the whole timeline. */
-function lastAllowedIndex() {
-  const radar = layerTimes.get(RADAR_TIMES)?.times || [];
-  if (fillDef && !fillDef.hourly && radar.length) return steps.indexOf(radar[radar.length - 1]);
-  return steps.length - 1;
-}
+/** The layer that drives the time label and playback: the fill, else wind arrows, else none. */
+const primaryDef = () => fillDef || (wind ? WIND_LAYER : null);
 
 async function refresh() {
-  const t = steps[idx];
-  const wasLatest = idx === latestRadarIndex();
+  const t = timeline.steps[idx];
+  const wasLatest = idx === timeline.latestIndex();
   try {
     await loadTimes();
   } catch {
     return; // keep the current timeline; try again next time
   }
+  rebuildTimeline();
   syncRefTimes();
-  steps = buildSteps();
-  if (wasLatest && !playing) idx = latestRadarIndex();
-  else idx = Math.min(nearestIndex(t), lastAllowedIndex());
+  if (wasLatest && !playing) idx = timeline.latestIndex();
+  else idx = Math.min(timeline.nearestIndex(t), lastAllowedIndex());
   renderAll();
 }
 
-/** @param {number} t */
-function nearestIndex(t) {
-  let best = 0;
-  steps.forEach((s, i) => {
-    if (Math.abs(s - t) < Math.abs(steps[best] - t)) best = i;
-  });
-  return best;
-}
-
 function syncRefTimes() {
-  for (const o of [fill, wind]) {
-    if (o) o.setRefTime(layerTimes.get(o.def.timesFrom)?.refTime ?? null);
-  }
+  for (const o of activeOverlays()) o.setRefTime(timeline.refTime(o.def));
 }
 
 // ---------------------------------------------------------------------------
@@ -242,7 +207,7 @@ function syncRefTimes() {
 
 function setFill(/** @type {OverlayDef | null} */ def) {
   fill?.destroy();
-  fill = def ? new TimedOverlay(map, def, 'wx', settings.mapOpacity, renderMapStatus) : null;
+  fill = def ? new TimedOverlay(map, def, 'wx', settings.mapOpacity, onTilesChanged) : null;
   fillDef = def;
   if (coverage) map.removeLayer(coverage);
   coverage = def?.coverage
@@ -251,35 +216,42 @@ function setFill(/** @type {OverlayDef | null} */ def) {
         { pane: 'wx', zIndex: 4, opacity: 0.55 },
       )
     : null;
+  coverage?.on('load', scheduleEmptyCheck);
+  setEmptyState(null);
   saveSettings({ mapLayer: def ? def.key : 'none' });
   syncRefTimes();
 }
 
 function setWind(/** @type {boolean} */ on) {
   wind?.destroy();
-  wind = on ? new TimedOverlay(map, WIND_LAYER, 'wx', 1, renderMapStatus) : null;
+  wind = on ? new TimedOverlay(map, WIND_LAYER, 'wx', 1, onTilesChanged) : null;
   saveSettings({ mapWind: on });
   syncRefTimes();
 }
 
 /** Show every active layer at the current step; resolves once their tiles have loaded. */
 function applyTime() {
-  const t = steps[idx];
+  const t = timeline.steps[idx];
   /** @type {Promise<void>[]} */
   const loads = [];
-  for (const o of [fill, wind]) {
-    if (!o) continue;
-    const vt = t === undefined ? null : validTime(o.def, t);
+  for (const o of activeOverlays()) {
+    const vt = t === undefined ? null : timeline.validTime(o.def, t);
     if (vt === null) o.hide();
     else loads.push(o.show(vt));
   }
   if (coverage && fill) {
     // Only grey out no-radar areas while radar is actually showing.
-    if (t !== undefined && validTime(fill.def, t) !== null) coverage.addTo(map);
+    if (t !== undefined && timeline.validTime(fill.def, t) !== null) coverage.addTo(map);
     else map.removeLayer(coverage);
   }
-  renderMapStatus();
+  onTilesChanged();
   return Promise.all(loads);
+}
+
+/** The visible tiles changed (new time, layer, or a load started/finished). */
+function onTilesChanged() {
+  renderMapStatus();
+  scheduleEmptyCheck();
 }
 
 const LOADING_DELAY_MS = 300; // quick loads (e.g. preloaded frames during playback) don't show it
@@ -290,7 +262,7 @@ let loadingShownAt = 0;
 
 /** "Loading map data…" while the visible tiles are still arriving, or a note if some failed. */
 function renderMapStatus() {
-  const states = [fill, wind].filter((o) => o !== null).map((o) => o.status());
+  const states = activeOverlays().map((o) => o.status());
   const loading = states.some((s) => s.loading);
   const failed = states.some((s) => s.failed);
   const showingLoading = !el.mapStatus.hidden && el.mapStatus.dataset.state === 'loading';
@@ -318,6 +290,42 @@ function renderMapStatus() {
   else el.mapStatus.hidden = true;
 }
 
+const EMPTY_CHECK_DELAY_MS = 300; // let Leaflet prune old-zoom tiles, and batch quick changes
+/** @type {ReturnType<typeof setTimeout> | undefined} */
+let emptyTimer;
+
+function scheduleEmptyCheck() {
+  clearTimeout(emptyTimer);
+  emptyTimer = setTimeout(checkEmpty, EMPTY_CHECK_DELAY_MS);
+}
+
+/**
+ * Precipitation layers: is anything drawn in view? Checked once the visible tiles have loaded;
+ * until then the legend keeps its last state. For radar, blank areas only mean "none" where the
+ * radar can see, so a view entirely outside coverage says so instead.
+ */
+function checkEmpty() {
+  if (!fill || !fill.def.emptyText) return setEmptyState(null);
+  const status = fill.status();
+  const coverageOn = coverage && map.hasLayer(coverage);
+  if (status.loading || (coverageOn && coverage.isLoading())) return; // re-run when loaded
+  const layers = fill.visibleLayers();
+  if (status.failed || !layers) return setEmptyState(null);
+  const data = scanVisible(layers, map.getContainer());
+  if (!data || data.drawn) return setEmptyState(null);
+  if (coverageOn) {
+    const mask = scanVisible([coverage], map.getContainer());
+    if (!mask) return setEmptyState(null);
+    if (!mask.clear) return setEmptyState('no-coverage'); // greyed out everywhere in view
+  }
+  setEmptyState('empty');
+}
+
+/** Legend message instead of the colour bar when nothing is drawn in view. */
+function setEmptyState(/** @type {'empty' | 'no-coverage' | null} */ state) {
+  legend.setEmpty(state === 'no-coverage' ? 'Outside radar coverage' : state ? fillDef?.emptyText ?? '' : null);
+}
+
 function showMapStatus(/** @type {'loading' | 'error'} */ state, /** @type {string} */ text) {
   el.mapStatus.dataset.state = state;
   el.mapStatus.textContent = text;
@@ -336,6 +344,7 @@ const fmtTime = new Intl.DateTimeFormat(undefined, {
   minute: '2-digit',
   timeZoneName: 'short',
 });
+const fmtValid = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit', hour12: true });
 
 /** "in 3 h", "24 min ago", "now" */
 function relative(/** @type {number} */ t) {
@@ -346,9 +355,11 @@ function relative(/** @type {number} */ t) {
   return mins > 0 ? `in ${text}` : `${text} ago`;
 }
 
-/** "00Z run" from an ISO reference time. */
-function runLabel(/** @type {string | null | undefined} */ ref) {
-  return ref ? `HRDPS ${ref.slice(11, 13)}Z run` : 'HRDPS';
+/** "HRDPS 00Z run" for a model layer. */
+function runLabel(/** @type {OverlayDef} */ def) {
+  const model = def.model || 'Model';
+  const ref = timeline.refTime(def);
+  return ref ? `${model} ${ref.slice(11, 13)}Z run` : model;
 }
 
 function renderAll() {
@@ -359,6 +370,7 @@ function renderAll() {
 }
 
 function renderTimebar() {
+  const { steps } = timeline;
   const t = steps[idx];
   el.slider.max = String(Math.max(0, steps.length - 1));
   el.slider.value = String(idx);
@@ -372,16 +384,15 @@ function renderTimebar() {
     el.timeSub.textContent = '';
     return;
   }
-  const isRadarTime = !!layerTimes.get(RADAR_TIMES)?.set.has(t);
   el.timeMain.textContent = fmtTime.format(t);
-  const primary = fillDef || (wind ? WIND_LAYER : null);
+  const primary = primaryDef();
   let source;
   if (primary && !primary.hourly) source = 'Radar';
   else if (primary) {
-    const vt = validTime(primary, t);
-    source = runLabel(layerTimes.get(primary.timesFrom)?.refTime);
-    if (vt !== null && vt !== t) source += ` · valid ${new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit', hour12: true }).format(vt)}`;
-  } else source = isRadarTime ? 'Radar period' : 'Forecast';
+    const vt = timeline.validTime(primary, t);
+    source = runLabel(primary);
+    if (vt !== null && vt !== t) source += ` · valid ${fmtValid.format(vt)}`;
+  } else source = timeline.isRadar(t) ? 'Radar period' : 'Forecast';
   el.timeSub.textContent = `${source} · ${relative(t)}`;
 }
 
@@ -393,20 +404,10 @@ function renderTimebar() {
 /** Slider thumb width in px; must match .time-slider thumb CSS so ticks line up. */
 const THUMB = 16;
 
-/** Fractional slider index for time t (interpolated between steps, clamped). */
-function indexAt(/** @type {number} */ t) {
-  if (!steps.length || t <= steps[0]) return 0;
-  const last = steps.length - 1;
-  if (t >= steps[last]) return last;
-  let i = 0;
-  while (steps[i + 1] < t) i++;
-  return i + (t - steps[i]) / (steps[i + 1] - steps[i]);
-}
-
 /** Pixel x within the track for time t. */
 function xAt(/** @type {number} */ t, /** @type {number} */ width) {
-  const max = Math.max(1, steps.length - 1);
-  return THUMB / 2 + (indexAt(t) / max) * (width - THUMB);
+  const max = Math.max(1, timeline.steps.length - 1);
+  return THUMB / 2 + (timeline.indexAt(t) / max) * (width - THUMB);
 }
 
 const fmtHourShort = new Intl.DateTimeFormat(undefined, { hour: 'numeric', hour12: true });
@@ -418,8 +419,8 @@ let scaleKey = '';
 
 function renderScale() {
   const width = el.track.clientWidth;
-  const radar = layerTimes.get(RADAR_TIMES)?.times || [];
-  const radarEnd = radar.length ? radar[radar.length - 1] : -Infinity;
+  const { steps, radar } = timeline;
+  const radarEnd = timeline.radarEnd ?? -Infinity;
   const max = Math.max(1, steps.length - 1);
   // With a radar layer the forecast zone is off limits: greyed out, and goTo() stops at radarEnd.
   const locked = lastAllowedIndex() < steps.length - 1;
@@ -493,6 +494,7 @@ function renderScale() {
 /** Position the Now line and label (called on every render and each minute). */
 function renderNow(/** @type {number} */ width = el.track.clientWidth) {
   const now = Date.now();
+  const { steps } = timeline;
   const show = steps.length > 1 && now >= steps[0] && now <= steps[steps.length - 1] && width > 0;
   el.nowLine.hidden = !show;
   const label = document.getElementById('now-label');
@@ -506,16 +508,17 @@ function renderNow(/** @type {number} */ width = el.track.clientWidth) {
 new ResizeObserver(() => renderScale()).observe(el.track);
 new ResizeObserver(() => {
   el.timebar.parentElement?.style.setProperty('--timebar-h', `${el.timebar.offsetHeight}px`);
-  fitLegendLabels();
+  legend.fitLabels();
 }).observe(el.timebar);
 setInterval(() => {
   renderNow();
-  if (steps.length) renderTimebar(); // keeps "5 min ago" current
+  if (timeline.steps.length) renderTimebar(); // keeps "5 min ago" current
 }, 60 * 1000);
 
 /**
- * @param {OverlayDef} def
- * @param {string} type
+ * One row in the Layers panel. def null is the fill list's "None".
+ * @param {OverlayDef | null} def
+ * @param {'radio' | 'checkbox'} type
  * @param {boolean} checked
  * @param {(on: boolean) => void} onChange
  */
@@ -524,37 +527,39 @@ function layerRow(def, type, checked, onChange) {
   label.className = 'layer-row';
   const input = document.createElement('input');
   input.type = type;
-  input.name = type === 'radio' ? 'fill' : def.key;
+  input.name = type === 'radio' ? 'fill' : def?.key ?? '';
   input.checked = checked;
   input.addEventListener('change', () => onChange(input.checked));
-  const text = document.createElement('span');
   const name = document.createElement('span');
   name.className = 'layer-name';
-  name.textContent = def.label;
+  name.textContent = def ? def.label : 'None';
+  if (!def) {
+    label.append(input, name);
+    return label;
+  }
+  const text = document.createElement('span');
   const src = document.createElement('small');
   src.className = 'muted';
   src.textContent = def.source;
   text.append(name, src);
   label.append(input, text);
-  const t = steps[idx];
+  const t = timeline.steps[idx];
   const err = layerErrors.get(def.timesFrom);
-  const off = err ? true : t !== undefined && validTime(def, t) === null;
+  const off = err ? true : t !== undefined && timeline.validTime(def, t) === null;
   label.classList.toggle('no-data', off);
   label.title = err ? `Unavailable: ${err}` : off ? 'No data at the selected time' : '';
   return label;
 }
 
 function renderLayerList() {
-  el.fillList.replaceChildren(
-    ...FILL_LAYERS.map((def) =>
-      layerRow(def, 'radio', fillDef?.key === def.key, (on) => {
-        if (!on) return;
-        setFill(def);
-        afterLayerChange();
-      }),
-    ),
-    noneRow(),
-  );
+  /** @param {OverlayDef | null} def */
+  const fillRow = (def) =>
+    layerRow(def, 'radio', (fillDef?.key ?? null) === (def?.key ?? null), (on) => {
+      if (!on) return;
+      setFill(def);
+      afterLayerChange();
+    });
+  el.fillList.replaceChildren(...FILL_LAYERS.map(fillRow), fillRow(null));
   el.overlayList.replaceChildren(
     layerRow(WIND_LAYER, 'checkbox', !!wind, (on) => {
       setWind(on);
@@ -563,39 +568,20 @@ function renderLayerList() {
   );
 }
 
-function noneRow() {
-  const label = document.createElement('label');
-  label.className = 'layer-row';
-  const input = document.createElement('input');
-  input.type = 'radio';
-  input.name = 'fill';
-  input.checked = !fillDef;
-  input.addEventListener('change', () => {
-    if (!input.checked) return;
-    setFill(null);
-    afterLayerChange();
-  });
-  const name = document.createElement('span');
-  name.className = 'layer-name';
-  name.textContent = 'None';
-  label.append(input, name);
-  return label;
-}
-
 function afterLayerChange() {
   // Radar only exists in the past: jump there if the chosen time has no radar.
-  const t = steps[idx];
-  if (fillDef && !fillDef.hourly && t !== undefined && validTime(fillDef, t) === null) idx = latestRadarIndex();
+  const t = timeline.steps[idx];
+  if (fillDef && !fillDef.hourly && t !== undefined && timeline.validTime(fillDef, t) === null) idx = timeline.latestIndex();
   if (playing) restartPlay();
   renderAll();
 }
 
 function renderNoteAndLegend() {
-  const t = steps[idx];
+  const t = timeline.steps[idx];
   el.note.replaceChildren();
   let msg = '';
   if (fillDef && layerErrors.get(fillDef.timesFrom)) msg = `${fillDef.label} is unavailable right now.`;
-  else if (fillDef && t !== undefined && validTime(fillDef, t) === null) {
+  else if (fillDef && t !== undefined && timeline.validTime(fillDef, t) === null) {
     msg = fillDef.hourly
       ? `${fillDef.label} has no data at this time.`
       : 'Radar only covers the last 3 hours.';
@@ -611,65 +597,8 @@ function renderNoteAndLegend() {
   if (msg && !el.note.childNodes.length) el.note.textContent = msg;
   el.note.hidden = !msg;
 
-  renderLegend();
-}
-
-/** Colour bar for the fill layer, floating above the timebar. */
-function renderLegend() {
-  const lg = fillDef?.legend;
-  el.legend.hidden = !lg;
-  const key = fillDef ? fillDef.key : '';
-  if (!lg || el.legend.dataset.key === key) return;
-  el.legend.dataset.key = key;
-
-  const title = document.createElement('div');
-  title.className = 'legend-title';
-  title.textContent = lg.title;
-  const bar = document.createElement('div');
-  bar.className = 'legend-bar';
-  const labels = document.createElement('div');
-  labels.className = 'legend-labels';
-
-  /** @param {number} v @param {number} frac 0..1 along the bar */
-  const addLabel = (v, frac) => {
-    const span = document.createElement('span');
-    span.textContent = String(v);
-    span.style.left = `${frac * 100}%`;
-    if (frac >= 0.99) span.className = 'end'; // right-align so it stays inside the box
-    labels.append(span);
-  };
-
-  if (lg.colors && lg.bounds) {
-    // Discrete bins: equal-width swatches, each labelled with its lower edge.
-    const n = lg.colors.length;
-    for (const c of lg.colors) {
-      const sw = document.createElement('span');
-      sw.style.background = c;
-      bar.append(sw);
-    }
-    lg.bounds.forEach((v, i) => addLabel(v, i / n));
-  } else if (lg.stops) {
-    const lo = lg.stops[0][0];
-    const span = lg.stops[lg.stops.length - 1][0] - lo;
-    const grad = lg.stops.map(([v, c]) => `${c} ${((v - lo) / span) * 100}%`).join(', ');
-    bar.style.background = `linear-gradient(to right, ${grad})`;
-    for (const v of lg.labels || []) addLabel(v, (v - lo) / span);
-  }
-  el.legend.replaceChildren(title, bar, labels);
-  fitLegendLabels();
-}
-
-/** Hide labels that would overlap their left neighbour (narrow screens). */
-function fitLegendLabels() {
-  if (el.legend.hidden) return; // nothing to measure
-  const spans = [...el.legend.querySelectorAll('.legend-labels span')];
-  spans.forEach((s) => (/** @type {HTMLElement} */ (s).style.visibility = ''));
-  let lastRight = -Infinity;
-  for (const s of spans) {
-    const r = s.getBoundingClientRect();
-    if (r.left < lastRight + 3) /** @type {HTMLElement} */ (s).style.visibility = 'hidden';
-    else lastRight = r.right;
-  }
+  // Colour bar for the fill layer, floating above the timebar.
+  legend.set(fillDef?.legend, fillDef ? fillDef.key : '');
 }
 
 function showError(/** @type {string} */ msg) {
@@ -691,11 +620,9 @@ function showError(/** @type {string} */ msg) {
 
 /** Steps where the main layer has its own data (radar frames, or model hours). */
 function playFrames() {
-  const def = fillDef || (wind ? WIND_LAYER : null);
+  const def = primaryDef();
   if (!def) return [];
-  const set = layerTimes.get(def.timesFrom)?.set;
-  if (!set) return [];
-  return steps.map((t, i) => (set.has(t) ? i : -1)).filter((i) => i >= 0);
+  return timeline.steps.map((t, i) => (timeline.has(def, t) ? i : -1)).filter((i) => i >= 0);
 }
 
 function setPlaying(/** @type {boolean} */ on) {
@@ -728,19 +655,18 @@ async function tick() {
   await applyTime();
   if (!playing || idx !== shownAt) return;
   // Start fetching the next frame while this one is on screen.
-  const next = steps[frames[(pos + 1) % frames.length]];
-  for (const o of [fill, wind]) {
-    const vt = o ? validTime(o.def, next) : null;
-    if (o && vt !== null) o.preload(vt);
+  const next = timeline.steps[frames[(pos + 1) % frames.length]];
+  for (const o of activeOverlays()) {
+    const vt = timeline.validTime(o.def, next);
+    if (vt !== null) o.preload(vt);
   }
-  const def = fillDef || WIND_LAYER;
-  const delay = pos === frames.length - 1 ? END_PAUSE_MS : def.hourly ? FRAME_MS.hourly : FRAME_MS.radar;
+  const delay = pos === frames.length - 1 ? END_PAUSE_MS : primaryDef()?.hourly ? FRAME_MS.hourly : FRAME_MS.radar;
   playTimer = setTimeout(tick, delay);
 }
 
 function jumpToNow() {
   setPlaying(false);
-  idx = latestRadarIndex();
+  idx = timeline.latestIndex();
   renderAll();
 }
 
@@ -792,8 +718,8 @@ async function start() {
     showError(/** @type {Error} */ (e).message);
     return;
   }
-  steps = buildSteps();
-  idx = latestRadarIndex();
+  rebuildTimeline();
+  idx = timeline.latestIndex();
   setFill(fillDef);
   setWind(settings.mapWind);
   renderAll();
