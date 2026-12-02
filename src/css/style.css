@@ -1228,9 +1228,18 @@ a.model-link:hover .model-name {
   .model-run {
     justify-content: flex-start;
   }
+  /* Anchor the tip to the run line (which starts at the page's left edge) rather than the
+     (i) button, so it can't hang off the right side and widen the page. */
+  .model-run {
+    position: relative;
+  }
+  .model-run .info-tip {
+    position: static;
+  }
   .model-run .info-tip-body {
     left: 0;
     right: auto;
+    width: min(280px, calc(100vw - 24px));
   }
   .detail-model h2 {
     font-size: 20px;
@@ -1329,6 +1338,7 @@ a.model-link:hover .model-name {
   position: relative;
   flex: 1;
   min-height: 0;
+  isolation: isolate; /* keep the map's overlays below the top bar's menus */
 }
 
 .wxmap {
@@ -1341,7 +1351,7 @@ a.model-link:hover .model-name {
   position: absolute;
   top: 10px;
   right: 10px;
-  z-index: 1000;
+  z-index: 1001; /* above the legend and timebar */
 }
 
 .map-panel-toggle {
@@ -1762,16 +1772,20 @@ a.model-link:hover .model-name {
   .map-panel-toggle {
     display: inline-flex;
   }
+  /* Stop the panel above the timebar (which wraps taller here) so it doesn't hide the
+     time controls; the body scrolls if the layers don't fit. */
   .map-panel {
     display: flex;
     flex-direction: column;
     align-items: flex-end;
     gap: 6px;
+    max-height: calc(100% - 10px - 24px - var(--timebar-h, 60px) - 8px);
   }
   .map-panel-body {
     display: none;
     width: min(290px, calc(100vw - 20px));
-    max-height: calc(100dvh - 260px);
+    max-height: none;
+    min-height: 0;
   }
   .map-panel.open .map-panel-body {
     display: block;
