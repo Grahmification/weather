@@ -7,7 +7,7 @@ import { fmtCoords } from './format.js';
 import { settings, saveSettings } from './settings.js';
 import { locationFromUrl, initSearch } from './location.js';
 import { $, pageHref, initInfoTip } from './page.js';
-import { addRecenterButton } from './map.js';
+import { addRecenterButton, compactAttribution } from './map.js';
 import {
   FILL_LAYERS,
   WIND_LAYER,
@@ -84,6 +84,7 @@ const homeView = () =>
     : { center: DEFAULT_VIEW.center, zoom: DEFAULT_VIEW.zoom + 1 };
 map.setView(homeView().center, homeView().zoom);
 addRecenterButton(map, homeView);
+compactAttribution(map);
 
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
   maxZoom: 18,

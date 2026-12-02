@@ -33,6 +33,33 @@ export function initMap(elementId, onClick, onLocate) {
     marker
       ? { center: [marker.getLatLng().lat, marker.getLatLng().lng], zoom: LOCATION_ZOOM }
       : { center: DEFAULT_VIEW.center, zoom: DEFAULT_VIEW.zoom }, onLocate);
+  compactAttribution(map);
+}
+
+/**
+ * Trim the attribution box: drop Leaflet's own credit (optional), and on narrow screens
+ * collapse the required credits behind an (i) button that toggles them (CSS does the hiding).
+ * @param {any} target Leaflet map
+ */
+export function compactAttribution(target) {
+  target.attributionControl.setPrefix(false);
+  const Control = L.Control.extend({
+    options: { position: 'bottomright' },
+    onAdd() {
+      const btn = L.DomUtil.create('button', 'attrib-toggle');
+      btn.type = 'button';
+      btn.textContent = 'i';
+      btn.setAttribute('aria-label', 'Map credits');
+      btn.setAttribute('aria-expanded', 'false');
+      L.DomEvent.disableClickPropagation(btn);
+      btn.addEventListener('click', () => {
+        const open = target.getContainer().classList.toggle('attrib-open');
+        btn.setAttribute('aria-expanded', String(open));
+      });
+      return btn;
+    },
+  });
+  new Control().addTo(target);
 }
 
 /** Map pin, the same shape as the location marker: "back to my point". */

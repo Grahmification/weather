@@ -8,8 +8,9 @@
 const L = /** @type {any} */ (window).L;
 
 export const WMS_URL = 'https://geo.weather.gc.ca/geomet';
+// Short form for the map's attribution box; the Layers panel's (?) tip spells it out in full.
 export const ATTRIBUTION =
-  'Data Source: <a href="https://eccc-msc.github.io/open-data/licence/readme_en/">Environment and Climate Change Canada</a>';
+  '&copy; <a href="https://eccc-msc.github.io/open-data/licence/readme_en/" title="Environment and Climate Change Canada">ECCC</a>';
 
 /**
  * @typedef {Object} WmsPart  One WMS layer

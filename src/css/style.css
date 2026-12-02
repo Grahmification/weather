@@ -524,6 +524,36 @@ a.btn {
   color: #333;
 }
 
+/* Map credits (i) toggle: only shown on narrow screens, where the credits start collapsed. */
+.attrib-toggle {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  .leaflet-bottom .leaflet-control.attrib-toggle {
+    display: grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    margin: 0 4px 3px;
+    padding: 0;
+    border: 1px solid var(--control-border);
+    border-radius: 50%;
+    background: var(--control);
+    color: var(--text-secondary);
+    font: italic 600 11px Georgia, serif;
+    cursor: pointer;
+  }
+  .leaflet-container:not(.attrib-open) .leaflet-control-attribution {
+    display: none;
+  }
+  /* Open credits sit beside the button rather than stacking above it. */
+  .leaflet-right .leaflet-control-attribution,
+  .leaflet-right .attrib-toggle {
+    clear: none;
+  }
+}
+
 /* Comparison map: "Grid cells" checkbox (Leaflet control). */
 .map-toggle {
   display: flex;
