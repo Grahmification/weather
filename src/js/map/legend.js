@@ -5,7 +5,7 @@
 /** @typedef {import('../data/geomet.js').Legend} Legend */
 
 export class ColorLegend {
-  /** @param {HTMLElement} el Container (styled by .legend-* rules in style.css) */
+  /** @param {HTMLElement} el Container (styled by .legend-* rules in css/pages/maps.css) */
   constructor(el) {
     this.el = el;
     /** Key of the legend currently built, so unchanged legends aren't rebuilt. */

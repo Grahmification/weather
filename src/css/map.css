@@ -1,0 +1,87 @@
+/* Leaflet theming and our Leaflet controls (comparison and map pages). Load after leaflet.css.
+
+   Not in a cascade layer on purpose: leaflet.css is unlayered, and unlayered rules beat every
+   layered rule, so these overrides would lose to Leaflet's defaults inside a layer. Keep this
+   file to rules that target Leaflet's own elements. */
+
+/* ---------------------------------------------------------------------------
+   Theme
+   --------------------------------------------------------------------------- */
+/* Darken OpenStreetMap tiles to match. */
+@media (prefers-color-scheme: dark) {
+  .leaflet-tile-pane {
+    filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.85);
+  }
+  .leaflet-container {
+    background: #1b1b1b;
+  }
+}
+
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background: var(--surface);
+  color: var(--text-primary);
+}
+
+/* Same focus ring as everything else (:focus-visible in base.css); Leaflet sets its own offset. */
+.leaflet-container:focus-visible {
+  outline-offset: 2px;
+}
+
+/* ---------------------------------------------------------------------------
+   Controls
+   --------------------------------------------------------------------------- */
+/* Recenter button under the zoom buttons; sized like Leaflet's own bar buttons. */
+.leaflet-bar a.recenter-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #333;
+}
+
+/* Map credits (i) toggle: only shown on narrow screens, where the credits start collapsed. */
+.attrib-toggle {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  .leaflet-bottom .leaflet-control.attrib-toggle {
+    display: grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    margin: 0 4px 3px;
+    padding: 0;
+    border: 1px solid var(--control-border);
+    border-radius: 50%;
+    background: var(--control);
+    color: var(--text-secondary);
+    font: italic 600 11px Georgia, serif;
+    cursor: pointer;
+  }
+  .leaflet-container:not(.attrib-open) .leaflet-control-attribution {
+    display: none;
+  }
+  /* Open credits sit beside the button rather than stacking above it. */
+  .leaflet-right .leaflet-control-attribution,
+  .leaflet-right .attrib-toggle {
+    clear: none;
+  }
+}
+
+/* Comparison map: "Grid cells" checkbox (Leaflet control). */
+.map-toggle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  background: var(--surface);
+  color: var(--text-primary);
+  font-size: 13px;
+  cursor: pointer;
+  user-select: none;
+}
+.map-toggle input {
+  margin: 0;
+  cursor: pointer;
+}

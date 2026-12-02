@@ -1,0 +1,145 @@
+/* Single-model detail page (model.html) and ensemble page (ensemble.html). */
+
+@layer pages {
+  /* ---------------------------------------------------------------------------
+     Header, run line and controls
+     --------------------------------------------------------------------------- */
+  .detail {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 12px;
+  }
+
+  .detail-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 12px 24px;
+    margin-bottom: 10px;
+  }
+
+  .detail-model h2 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 24px;
+  }
+
+  .detail-model h2 .line-key {
+    width: 26px;
+  }
+
+  .detail-agency {
+    font-size: 15px;
+    font-weight: 400;
+  }
+
+  /* Detail page: latest model run's age, with an (i) tip giving the exact times. */
+  .model-run {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+    margin-top: 4px;
+    color: var(--text-secondary);
+  }
+
+  .model-run[hidden] {
+    display: none;
+  }
+
+  .model-run .info-tip-btn {
+    width: 16px;
+    height: 16px;
+    font-size: 11px;
+    font-family: Georgia, serif;
+    font-style: italic;
+  }
+
+  .model-run .info-tip-body {
+    width: 280px;
+    text-align: left;
+  }
+
+  .model-run .info-tip-body p {
+    margin: 0 0 6px;
+  }
+
+  .model-run .info-tip-body p:last-child {
+    margin-bottom: 0;
+  }
+
+  .run-stale {
+    color: var(--error);
+    font-weight: 600;
+  }
+
+  .detail-facts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin: 6px 0 4px;
+  }
+
+  .detail-model p {
+    margin: 4px 0 0;
+    max-width: 70ch;
+  }
+
+  .detail-loc {
+    text-align: right;
+  }
+
+  .detail-loc-name {
+    font-size: 18px;
+    font-weight: 600;
+  }
+
+  .detail-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    margin: 6px 0 12px;
+  }
+
+  /* Ensemble page: explanation of the bands under the controls. */
+  .ens-explain {
+    max-width: 80ch;
+    margin: -4px 0 12px;
+  }
+
+  .detail-charts {
+    display: grid;
+    gap: 14px;
+  }
+
+  .detail-charts.loading {
+    opacity: 0.5;
+  }
+
+  @media (max-width: 600px) {
+    .detail-loc {
+      text-align: left;
+    }
+    .model-run {
+      justify-content: flex-start;
+    }
+    /* Anchor the tip to the run line (which starts at the page's left edge) rather than the
+       (i) button, so it can't hang off the right side and widen the page. */
+    .model-run {
+      position: relative;
+    }
+    .model-run .info-tip {
+      position: static;
+    }
+    .model-run .info-tip-body {
+      left: 0;
+      right: auto;
+      width: min(280px, calc(100vw - 24px));
+    }
+    .detail-model h2 {
+      font-size: 20px;
+    }
+  }
+}

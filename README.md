@@ -42,7 +42,13 @@ Then open http://localhost:8000. VS Code's Live Server extension also works: ope
 | `src/index.html` | Comparison page shell and CDN scripts |
 | `src/model.html` | Single-model detail page |
 | `src/maps.html` | Weather map page (GeoMet radar and HRDPS layers) |
-| `src/css/style.css` | Layout, theme tokens, responsive rules |
+| `src/css/base.css` | Cascade layer order, theme tokens (light/dark), element defaults, utilities |
+| `src/css/components.css` | Shared UI: buttons, segmented control, top bar, status line, badges, info tip, footer |
+| `src/css/charts.css` | Chart cards, line keys and chart legends |
+| `src/css/map.css` | Leaflet theming and controls (unlayered so it can override leaflet.css) |
+| `src/css/pages/compare.css` | Comparison page: map size, presets menu, sidebar and model list |
+| `src/css/pages/detail.css` | Detail and ensemble pages: header, run line, controls |
+| `src/css/pages/maps.css` | Weather map page: layers panel, legend, timebar |
 | `src/ensemble.html` | Ensemble page |
 | `src/js/pages/compare.js` | Comparison page (`index.html`): map, location, presets, charts |
 | `src/js/pages/model.js` | Single-model detail page (`model.html`) |
