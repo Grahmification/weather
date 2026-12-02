@@ -478,7 +478,25 @@
       flex-direction: column;
       align-items: flex-end;
       gap: 6px;
-      max-height: calc(100% - 10px - 24px - var(--timebar-h, 60px) - 8px);
+      top: calc(var(--legend-h, 0px) + 10px);
+      max-height: calc(100% - var(--legend-h, 0px) - 10px - 24px - var(--timebar-h, 60px) - 8px);
+    }
+    /* Legend docked as a full-width strip under the top bar; the map starts below it. */
+    .map-legend-bar {
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: auto;
+      width: auto;
+      border-width: 0 0 1px;
+      border-radius: 0;
+      box-shadow: none;
+    }
+    .wxmap {
+      top: var(--legend-h, 0px);
+    }
+    .map-status {
+      top: calc(var(--legend-h, 0px) + 10px);
     }
     .map-panel-body {
       display: none;

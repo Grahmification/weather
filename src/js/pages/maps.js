@@ -2,10 +2,10 @@
 // Weather map page: GeoMet radar and HRDPS layers on one timeline (radar for the past 3 h,
 // then HRDPS forecast hours). Clicking the map offers "Compare models here".
 
-import { DEFAULT_VIEW, LOCATION_ZOOM } from '../core/config.js';
+import { DEFAULT_VIEW } from '../core/config.js';
 import { fmtCoords } from '../core/format.js';
 import { settings, saveSettings } from '../core/settings.js';
-import { locationFromUrl, initSearch } from '../core/location.js';
+import { locationFromUrl } from '../core/location.js';
 import { $, pageHref, initInfoTip } from '../core/page.js';
 import { addRecenterButton, compactAttribution } from '../map/map.js';
 import {
@@ -141,15 +141,6 @@ function openComparePopup(lat, lon, name) {
 }
 
 if (point) el.compare.href = pageHref('./', point);
-
-initSearch(
-  /** @type {HTMLInputElement} */ ($('search')),
-  /** @type {HTMLUListElement} */ ($('search-results')),
-  (loc) => {
-    map.setView([loc.lat, loc.lon], Math.max(map.getZoom(), LOCATION_ZOOM - 2));
-    openComparePopup(loc.lat, loc.lon, loc.name);
-  },
-);
 
 // ---------------------------------------------------------------------------
 // Times
@@ -510,6 +501,11 @@ new ResizeObserver(() => {
   el.timebar.parentElement?.style.setProperty('--timebar-h', `${el.timebar.offsetHeight}px`);
   legend.fitLabels();
 }).observe(el.timebar);
+// Phones dock the legend under the top bar and shift the map below it (maps.css).
+new ResizeObserver(() => {
+  el.legend.parentElement?.style.setProperty('--legend-h', `${el.legend.offsetHeight}px`);
+}).observe(el.legend);
+new ResizeObserver(() => map.invalidateSize()).observe(map.getContainer());
 setInterval(() => {
   renderNow();
   if (timeline.steps.length) renderTimebar(); // keeps "5 min ago" current
